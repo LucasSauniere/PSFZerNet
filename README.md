@@ -1,32 +1,24 @@
-# PSFCraft : Python Module for Point Spread Function (PSF) Simulation
+# PSFZerNet : Python Module for aberrated Point Spread Function (PSF) Recognition
 
 ## Overview
 
-**psfcraft** is a Python module designed to facilitate Point Spread Function (PSF) simulation and analysis. Whether you're working with optical systems, astronomical data, or any field requiring precise image analysis, psfcraft provides an intuitive and versatile toolkit. It allows you to create, modify, analyze, and visualize PSFs for various applications.
+**psfcraft** is a Python module designed to facilitate Point Spread Function (PSF) analysis. With this module employing machine learning, the idea is to obtain an idea on the WFE using Zernike Polynomials. Whether you're working with optical systems, astronomical data, or any field requiring precise image analysis, psfzernet provides an intuitive and versatile toolkit. It allows you to create, modify, analyze, and visualize machine learning models for applications on PSFs.
 
 ![image info](images/Classifier_Images.png)
 
 ## Features
 
-- **PSF Generation**: Create accurate PSFs for optical systems with various apertures, wavelengths, and aberrations.
-
-- **Aberration Modeling**: Implement optical aberrations using Zernike polynomials, making it ideal for simulating real-world optical systems.
-
-- **Image Analysis**: Analyze PSFs, including calculating resolution, contrast, and other image quality metrics.
-
-- **Noise Modeling**: Add noise to simulate the effects of noise in optical imaging, making your simulations more realistic.
-
-- **Customization**: Tweak PSF parameters to match your specific requirements, allowing for a wide range of applications.
-
-- **Vignetting and Centering Analysis**: Study and correct vignetting effects and optical system centering using real mission data.
+- **PSF Extraction**: Obtain Zernike coefficients from an image of a PSF.
 
 ## Getting Started
 
-To get started with **psfcraft**, you can install it using `pip`:
+To get started with **psfzernet**, you can install it using `pip`:
+
 
 ```bash
 pip install psfcraft
-````
+```
+
 
 ## Collaborate with your team
 
