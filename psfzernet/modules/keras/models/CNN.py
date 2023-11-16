@@ -4,7 +4,7 @@ from keras import layers
 from keras.models import Model
 from keras.layers import Input, Conv2D, MaxPooling2D, Flatten, Dense
 
-def get_model(img_size, N_orders,n_filters=256):
+def get_model(img_size, output_classes,n_filters=256):
     '''
     Optimized for low resolution images such as 32x32
     '''
@@ -23,7 +23,7 @@ def get_model(img_size, N_orders,n_filters=256):
     x = Flatten()(x)
     x = Dense(n_filters*2, activation='relu')(x)
     x = Dense(64, activation='relu')(x)
-    outputs = Dense(N_orders, activation='tanh')(x)
+    outputs = Dense(output_classes, activation='tanh')(x)
 
     model = Model(inputs=inputs, outputs=outputs)
     model._name = 'CNN'
