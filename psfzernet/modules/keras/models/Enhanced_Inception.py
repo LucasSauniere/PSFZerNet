@@ -35,7 +35,7 @@ def get_model(img_size, N_orders,n_filters_conv=10,n_filters_dense=10,final_acti
     
     dense = Dense(10*n_filters_dense, activation='relu')(flat_1)
     dense = Dense(5*n_filters_dense, activation='relu')(dense)
-    dense = Dense(n_filters_dense, activation='relu')(dense)
+    # dense = Dense(n_filters_dense, activation='relu')(dense)
     output = Dense(N_orders, activation=final_activation)(dense)
 
     # dense_1 = Dense(2400, activation='relu')(flat_1)
