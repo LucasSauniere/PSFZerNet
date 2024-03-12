@@ -13,7 +13,7 @@ class Sampling(layers.Layer):
         epsilon = tf.keras.backend.random_normal(shape=(batch, dim))
         return z_mean + tf.exp(0.5 * z_log_var) * epsilon
 
-def get_model(img_size, num_classes,latent_dim=2):
+def get_model(img_size,latent_dim=2):
 
     encoder_inputs = keras.Input(shape=(img_size, img_size, 1))
     x = layers.Conv2D(32, 3, activation="relu", strides=2, padding="same")(encoder_inputs)
