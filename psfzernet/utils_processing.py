@@ -19,6 +19,17 @@ def list_datasets(optics_name):
     path = get_path_data(optics_name)
     return os.listdir(path)
 
+def list_all_models(optics_name):
+    path = get_path_model(optics_name)
+    return os.listdir(path)
+
+def list_models(dataset_name):
+    """
+    Returns the list of models available for the given optics.
+    """
+    optics_name = dataset_name.split("_")[0]
+    path = get_path_model(optics_name)
+    return [filename for filename in os.listdir(path) if dataset_name in filename]
 
 ############################### DICTIONNARIES ###############################
 
@@ -46,6 +57,14 @@ for old,new in Aberrations_abbreviations:
 Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
                         80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
 Symmetrical_orders_indexes = [i-1 for i in Symmetrical_orders_indexes] 
+
+def sym_to_abs(weights,minJ=1):
+    weights_abs = np.copy(weights)
+    for i in range(weights.shape[0]):
+        for j in range(weights.shape[1]):  
+            if j+minJ in Symmetrical_orders_indexes : 
+                weights_abs[i,j] = np.abs(weights[i,j])
+    return weights_abs
 
 ############################### MAIN HANDLERS ###############################
 
@@ -83,27 +102,44 @@ class PSF_Reader:
         self.filepath = os.path.join(get_path_data(optics_name),filename_psfs)
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
-        self.file = h5py.File(self.filepath, 'r')
+        
+        file = h5py.File(self.filepath, 'r')
 
-        self.size_psf = self.file['METADATA']['size_psf'][()]
-        self.N_orders = self.file['METADATA']['n_orders'][()]
-        self.N_psfs = self.file['METADATA']['n_psfs'][()]
+        self.size_psf = file['METADATA']['size_psf'][()]
+        self.N_orders = file['METADATA']['n_orders'][()]
+        self.N_psfs = file['METADATA']['n_psfs'][()]
         self.min_J = 1
-        self.max_J = self.file['METADATA']['max_J'][()]
-        self.wfe_budget = self.file['METADATA']['wfe_budget'][()]
-        self.chromatism = self.file['METADATA']['chromatism'][()]
+        self.max_J = file['METADATA']['max_J'][()]
+        self.wfe_budget = file['METADATA']['wfe_budget'][()]
+        self.chromatism = file['METADATA']['chromatism'][()]
 
         if self.chromatism == 'poly':
-            self.sampling_wl = self.file['METADATA']['sampling_wl'][()]
-            self.spectral_types = self.file['METADATA']['spectral_types'][()]
+            self.sampling_wl = file['METADATA']['sampling_wl'][()]
+            self.spectral_types = file['METADATA']['spectral_types'][()]
         else:
-            self.source = self.file['METADATA']['wavelength'][()]
+            self.source = file['METADATA']['wavelength'][()]
 
-        self.all_psfs = self.file['DATA']['all_psfs'][()]
-        self.all_oversamp_psfs = self.file['DATA']['all_psfs_oversamp'][()]
-        self.all_weights = self.file['DATA']['all_weights'][()]
+        # Too much memory taken when saving it in the object
+        # self.all_psfs = file['DATA']['all_psfs'][()]
+        # self.all_oversamp_psfs = file['DATA']['all_psfs_oversamp'][()]
+        # self.all_weights = file['DATA']['all_weights'][()]
 
-        self.psf_wo_aberration = self.file['METADATA']['PSF_wo_aberration'][()]
+        self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
+
+        if file.__bool__():
+            file.close()
+
+    def get_psfs_weights(self,oversampled=False):
+        print('Retrieving the psfs and weights.')
+        file = h5py.File(self.filepath, 'r')
+        if oversampled : 
+            psfs,weights = file['DATA']['all_psfs_oversamp'][()],file['DATA']['all_weights'][()]
+        else : 
+            psfs,weights = file['DATA']['all_psfs'][()],file['DATA']['all_weights'][()]
+
+        if file.__bool__():
+            file.close()
+        return psfs,weights
 
 
     def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
@@ -135,47 +171,37 @@ class PSF_Reader:
         # self.modif_psfs, self.modif_weights = output
         return(output)
     
-    def preprocess(self,noise=None):
+    def preprocess(self,oversampled=False,noise=None):
         '''
         Preprocess the data by resizing the images and normalizing them.
         noise : int, SNR value for the noisy data
         '''
         print("Beginning preprocessing...")
-        psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
+        psfs,weights = self.get_psfs_weights(oversampled=oversampled)
+        psfs,weights = psfs,weights[:,1:] # We remove the first column which is the piston
+        # psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
 
-        self.X = psfs ; self.Y = weights
+        # self.X = psfs ; self.Y = weights
         if noise!=None:
-            self.X_noisy = self.noisy_data(SNR=noise)
+            psfs_noisy = self.noisy_data(psfs,SNR=noise)
         else : 
-            self.X_noisy = np.zeros(self.X.shape)
+            psfs_noisy = np.zeros(psfs.shape)
 
-        # Avoid symmetries issues with weights 
-        sym_orders = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
-                        80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 1101, 112, 113, 114, 115, 116, 117, 118, 119, 120]
-        # Given in Noll index, the defocus is the first symmetric order at 3 (in Python its index is 2), then :
-        sym_orders = [i-self.min_J for i in sym_orders] 
-        def sym_to_abs(weights,minJ=1):
-            weights_abs = np.copy(weights)
-            for i in range(weights.shape[0]):
-                for j in range(weights.shape[1]):  
-                    if j+minJ in sym_orders : 
-                        weights_abs[i,j] = np.abs(weights[i,j])
-            return weights_abs
-
-        self.Y_abs = sym_to_abs(self.Y)
+        # Operation to make all ambiguous coefficients absolute.
+        weights_abs = sym_to_abs(weights)
 
         # Normalization of the PSFs
-        self.X_N, self.X_noisy_N, self.Y_N, self.Y_abs_N = self.normalization(self.X,self.X_noisy,self.Y,self.Y_abs,norm_psf='min_max',norm_weights='max')
-        self.N_orders = self.Y.shape[1]
+        X_N, X_noisy_N, Y_N, Y_abs_N = self.normalization(psfs,psfs_noisy,weights,weights_abs,norm_psf='min_max',norm_weights='max')
+        # self.N_orders = Y_N.shape[1]
 
         print('Preprocessing done !')
 
-        return self.X_N, self.X_noisy_N, self.Y_N, self.Y_abs_N
+        return X_N, X_noisy_N, Y_N, Y_abs_N
 
         # return x_train, y_train, x_test, y_test 
 
-    def noisy_data(self,SNR = 5):
-        X_noisy = arrs_add_noise(self.X,SNR)
+    def noisy_data(self,X,SNR = 5):
+        X_noisy = arrs_add_noise(X,SNR)
         return X_noisy
     
     def get_psf(self, index):
@@ -189,6 +215,57 @@ class PSF_Reader:
         Returns the weight at the given index.
         """
         return self.all_weights[index]
+
+# class PSFZerNet:
+#     """
+#     prefix is optional and add something to the beginning of the saved model name.
+#     """
+#     def __init__(self,reader,model,prefix=""):
+
+
+#         try : 
+#             self.model_name = model.name
+#         except:
+#             print('Name not found from built-in model.')
+#             self.model_name = input("Enter model name : ")
+#         print('Model name : ',self.model_name)
+#         self.model = model     
+
+#         self.filename_psfs = filename_psfs
+#         optics_name = filename_psfs.split("_")[0]
+#         subdirectory = get_path_model(optics_name)
+#         print('Subdirectory : ',subdirectory)
+#         full_name_save_model = self.model_name+'_'+prefix+'_'+self.filename_psfs.replace('.hdf5','')+'.h5'
+#         full_name_save_model = full_name_save_model.replace('__','_')
+#         print(full_name_save_model)
+#         path_save_model = os.path.join(subdirectory,full_name_save_model)
+
+#         self.subdir , self.name_save_model,self.full_name_save_model,self.path_save_model  = subdirectory,self.filename_psfs.replace('hdf5',''),full_name_save_model,path_save_model
+
+#     def save_trained_model(self):
+#         if self.full_name_save_model in os.listdir(self.subdir):
+#             print("BDD already exists.")
+#             remove = input("Replace trained model ? (y/n)")
+#             if remove == "y":
+#                 os.remove(self.path_save_model)
+#                 print("Existing trained model removed") 
+#                 trained_model = self.model.save(self.path_save_model)
+#                 print('New trained model successfully saved.') 
+#             else:
+#                 print("Existing trained model not removed.")
+#         else:
+#             trained_model = self.model.save(self.path_save_model)
+#             print('Trained model successfully saved.') 
+
+#     def load_trained_model(self):
+#         if self.full_name_save_model in os.listdir(self.subdir):
+#             from tensorflow import keras
+#             trained_model = keras.models.load_model(self.path_save_model)
+#             print('Trained model successfully loaded.')
+#             return(trained_model)
+#         else : 
+#             print(f"No existing Trained model with name : {self.model_name+'_'+self.name_save_model+'.h5'} found.")
+#             return(None)
     
 
 # def split_data(*arrays, train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1):
