@@ -1,11 +1,6 @@
 
-import numpy as np
-import tensorflow as tf
-from tensorflow import keras
-from tensorflow.keras import layers
-from IPython.display import display,Markdown
-
-# Note : https://keras.io/guides/making_new_layers_and_models_via_subclassing/
+import keras
+import torch
 
 class VariationalLossLayer(keras.layers.Layer):
    
@@ -17,31 +12,30 @@ class VariationalLossLayer(keras.layers.Layer):
 
     def call(self, inputs):
         
+        k1 = self.k1
+        k2 = self.k2
+        
         # ---- Retrieve inputs
         #
         x, z_mean, z_log_var, y = inputs
         
         # ---- Compute : reconstruction loss
-        #
-        r_loss  = tf.reduce_mean( keras.losses.binary_crossentropy(x,y) ) * self.k1
+        #                
+        r_loss = torch.nn.functional.binary_cross_entropy(y, x, reduction='sum')
+        
         #
         # ---- Compute : kl_loss
-        #
-        kl_loss = 1 + z_log_var - tf.square(z_mean) - tf.exp(z_log_var)
-        kl_loss = -tf.reduce_mean(kl_loss) * self.k2
+        # 
+        kl_loss = - torch.sum(1+ z_log_var - z_mean.pow(2) - z_log_var.exp())
         
-        # ---- Add loss
+        # ---- Compute total loss, and add it
         #
-        loss = r_loss + kl_loss
+        loss = r_loss*k1 + kl_loss*k2
         self.add_loss(loss)
         
-        # ---- Keep metrics
-        #
-        self.add_metric(loss,   aggregation='mean',name='loss')
-        self.add_metric(r_loss, aggregation='mean',name='r_loss')
-        self.add_metric(kl_loss,aggregation='mean',name='kl_loss')
         return y
 
     
     def get_config(self):
         return {'loss_weights':[self.k1,self.k2]}
+    

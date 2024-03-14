@@ -59,6 +59,9 @@ Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 2
 Symmetrical_orders_indexes = [i-1 for i in Symmetrical_orders_indexes] 
 
 def sym_to_abs(weights,minJ=1):
+    """
+    
+    """
     weights_abs = np.copy(weights)
     for i in range(weights.shape[0]):
         for j in range(weights.shape[1]):  
@@ -106,16 +109,16 @@ class PSF_Reader:
         file = h5py.File(self.filepath, 'r')
 
         self.size_psf = file['METADATA']['size_psf'][()]
-        self.N_orders = file['METADATA']['n_orders'][()]
-        self.N_psfs = file['METADATA']['n_psfs'][()]
         self.min_J = 1
+        self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
+        self.N_psfs = file['METADATA']['n_psfs'][()]
         self.max_J = file['METADATA']['max_J'][()]
         self.wfe_budget = file['METADATA']['wfe_budget'][()]
         self.chromatism = file['METADATA']['chromatism'][()]
 
         if self.chromatism == 'poly':
             self.sampling_wl = file['METADATA']['sampling_wl'][()]
-            self.spectral_types = file['METADATA']['spectral_types'][()]
+            # self.spectral_types = file['METADATA']['spectral_types'][()]
         else:
             self.source = file['METADATA']['wavelength'][()]
 
@@ -140,7 +143,6 @@ class PSF_Reader:
         if file.__bool__():
             file.close()
         return psfs,weights
-
 
     def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
         '''
@@ -204,6 +206,9 @@ class PSF_Reader:
         X_noisy = arrs_add_noise(X,SNR)
         return X_noisy
     
+    def list_trained_models(self):
+        return list_models(dataset_name=self.filename_psfs)
+    
     def get_psf(self, index):
         """
         Returns the PSF at the given index.
@@ -221,8 +226,6 @@ class PSF_Reader:
 #     prefix is optional and add something to the beginning of the saved model name.
 #     """
 #     def __init__(self,reader,model,prefix=""):
-
-
 #         try : 
 #             self.model_name = model.name
 #         except:
@@ -317,6 +320,47 @@ def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
                          )
             # ax.set_title(f'PSF {list_indexes[col]}' if random else f'PSF {col}')
     plt.suptitle('Image samples from dataset(s)')
+    plt.show()
+
+
+def plot_learning_rate(history,savename=None):
+    '''
+    Plots the learning rate along the epochs.
+    Takes as input the history of the training. ex : history = model.fit(...)
+    '''
+    from matplotlib import cm
+    from matplotlib import pyplot as plt
+    import numpy as np
+    fig = plt.figure(figsize=(10,5))
+    host = fig.add_subplot(111) # host is the main axis
+    host.set_yscale('log')
+    par = host.twinx()
+    all_keys = list(history.history.keys())
+    all_keys_acc , all_keys_loss = [key for key in all_keys if 'acc' in key] , [key for key in all_keys if 'loss' in key]
+    for ax,name,cmap,lab in zip([host, par],["loss","accuracy"],['autumn','winter'],['Training loss','Accuracy']):
+        keys = all_keys_acc if lab == "Accuracy" else all_keys_loss
+        ax.set_xlabel("Epochs") ; ax.set_ylabel(lab)
+        colors = cm.get_cmap(cmap, 12)
+        for i_cmap,key in zip(list(range(len(keys))),keys):
+            p, = ax.plot(history.epoch, history.history[key], 
+                            color=colors(np.arange(0,1,1/len(keys))[i_cmap]), 
+                            # color=colors(*i_cmap),
+                            label=key,
+                            
+                            )
+            if i_cmap == 0:
+                ax.yaxis.get_label().set_color(p.get_color())
+                ax.yaxis.label.set_color(p.get_color())
+                ax.tick_params(axis='y', colors=p.get_color())
+        ax.legend(labelcolor='linecolor',loc='upper left' if name == "loss" else 'upper right')
+
+        if name == 'loss':
+            ax.spines['left'].set_color('red')
+            ax.yaxis.label.set_color('red')
+            ax.tick_params(axis='y', colors='red', width=5, which='both')
+        
+    plt.title('Loss and accuracy along epochs')
+    plt.savefig(savename+'.png',dpi=300) if savename!= None else None
     plt.show()
 
 def example_predictions(x_test,y_test,predictions_test,budget_wfe,savename=None):

@@ -1,11 +1,8 @@
 
-import numpy as np
-import tensorflow as tf
-from tensorflow import keras
-from tensorflow.keras import layers
-from IPython.display import display,Markdown
 
-# Note : https://keras.io/guides/making_new_layers_and_models_via_subclassing/
+import keras
+import torch
+from torch.distributions.normal import Normal
 
 class SamplingLayer(keras.layers.Layer):
     '''A custom layer that receive (z_mean, z_var) and sample a z vector'''
@@ -14,10 +11,10 @@ class SamplingLayer(keras.layers.Layer):
         
         z_mean, z_log_var = inputs
         
-        batch_size = tf.shape(z_mean)[0]
-        latent_dim = tf.shape(z_mean)[1]
+        batch_size, latent_dim = z_mean.shape
         
-        epsilon = tf.keras.backend.random_normal(shape=(batch_size, latent_dim))
-        z = z_mean + tf.exp(0.5 * z_log_var) * epsilon
+        epsilon = Normal(0, 1).sample((batch_size, latent_dim)).to(z_mean.device)
+
+        z = z_mean + torch.exp(0.5 * z_log_var) * epsilon 
         
         return z
