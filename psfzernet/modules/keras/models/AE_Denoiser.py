@@ -21,6 +21,7 @@ def get_model(img_size):
 
     # Autoencoder
     autoencoder = Model(input, x)
+    autoencoder._name = 'AutoEncoder'
     return autoencoder
     # autoencoder.compile(optimizer="adam", loss="binary_crossentropy")
     # autoencoder.summary()

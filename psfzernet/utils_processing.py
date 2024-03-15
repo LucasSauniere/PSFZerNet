@@ -7,11 +7,15 @@ import h5py
 
 from sklearn.model_selection import train_test_split
 
-# Environment variable pointing where the datasets and models are stored.
-global_path = "/datadec/cppm/sauniere/PSFCraft"
+from tensorflow import keras
 
-get_path_data = lambda optics_name,optics_version : os.path.join(global_path,optics_name,optics_version)
-get_path_model = lambda optics_name,optics_version : os.path.join(global_path,optics_name,optics_version)
+# Environment variable pointing where the datasets and models are stored.
+global_path = "/datadec/cppm/sauniere/"
+
+get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,optics_version)
+get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,optics_version)
+
+
 def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N_orders='', chromatism=''):
     """
     List all the datasets that match the given parameters. If no parameters are given, all datasets are listed.
@@ -40,20 +44,27 @@ def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N
     if filenames == []:
         print('No files found with the given parameters')
     else:
-        return filenames
+        return [f for f in filenames if f.endswith('.hdf5')]
+    
+def get_opticsname_version(dataset_name):
+    optics_name = dataset_name.split("_")[0]
+    subversion = 'N' in dataset_name.split("_")[3]
+    optics_version = dataset_name.split("_")[1]+'_'+dataset_name.split("_")[2] if subversion else dataset_name.split("_")[1]
+    return optics_name, optics_version
 
-def list_all_models(optics_name):
-    path = get_path_model(optics_name)
-    return os.listdir(path)
 
 def list_models(dataset_name):
     """
     Returns the list of models available for the given optics.
     """
-    optics_name = dataset_name.split("_")[0]
-    path = get_path_model(optics_name)
-    return [filename for filename in os.listdir(path) if dataset_name in filename]
+    optics_name, optics_version = get_opticsname_version(dataset_name)
+    path = get_path_model(optics_name,optics_version)
+    saved_models = [filename for filename in os.listdir(path) if filename.endswith('.h5')]
+    return [filename for filename in saved_models if dataset_name.replace('.hdf5','') in filename]
 
+# def list_all_models(optics_name):
+#     path = get_path_model(optics_name)
+#     return os.listdir(path)
 ############################### DICTIONNARIES ###############################
 
 # Optical aberrations names given following the Noll indexation
@@ -83,7 +94,7 @@ Symmetrical_orders_indexes = [i-1 for i in Symmetrical_orders_indexes]
 
 def sym_to_abs(weights,minJ=1):
     """
-    
+    Converts even radial orders coefficients to positive when negative.
     """
     weights_abs = np.copy(weights)
     for i in range(weights.shape[0]):
@@ -124,10 +135,10 @@ class PSF_Reader:
 
     def __init__(self, filename_psfs):
         self.filename_psfs = filename_psfs
-        optics_name = filename_psfs.split("_")[0]
-        subversion = 'N' in filename_psfs.split("_")[3]
-        optics_version = filename_psfs.split("_")[1]+'_'+filename_psfs.split("_")[2] if subversion else filename_psfs.split("_")[1]
-        self.filepath = os.path.join(get_path_data(optics_name,optics_version),filename_psfs)
+        self.optics_name,self.optics_version = get_opticsname_version(filename_psfs)
+        
+        self.filepath = os.path.join(get_path_data(self.optics_name,self.optics_version),filename_psfs)
+
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
         
@@ -203,7 +214,7 @@ class PSF_Reader:
         Preprocess the data by resizing the images and normalizing them.
         noise : int, SNR value for the noisy data
         '''
-        print("Beginning preprocessing...")
+        print("\n\nBeginning preprocessing...")
         psfs,weights = self.get_psfs_weights(oversampled=oversampled)
         psfs,weights = psfs,weights[:,1:] # We remove the first column which is the piston
         # psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
@@ -231,9 +242,6 @@ class PSF_Reader:
         X_noisy = arrs_add_noise(X,SNR)
         return X_noisy
     
-    def list_trained_models(self):
-        return list_models(dataset_name=self.filename_psfs)
-    
     def get_psf(self, index):
         """
         Returns the PSF at the given index.
@@ -246,88 +254,61 @@ class PSF_Reader:
         """
         return self.all_weights[index]
 
-# class PSFZerNet:
-#     """
-#     prefix is optional and add something to the beginning of the saved model name.
-#     """
-#     def __init__(self,reader,model,prefix=""):
-#         try : 
-#             self.model_name = model.name
-#         except:
-#             print('Name not found from built-in model.')
-#             self.model_name = input("Enter model name : ")
-#         print('Model name : ',self.model_name)
-#         self.model = model     
+class PSF_ZerNet:
+    """
+    prefix is optional and add something to the beginning of the saved model name.
+    """
+    def __init__(self,reader,show_saved_models=True):
+        self.reader = reader   
 
-#         self.filename_psfs = filename_psfs
-#         optics_name = filename_psfs.split("_")[0]
-#         subdirectory = get_path_model(optics_name)
-#         print('Subdirectory : ',subdirectory)
-#         full_name_save_model = self.model_name+'_'+prefix+'_'+self.filename_psfs.replace('.hdf5','')+'.h5'
-#         full_name_save_model = full_name_save_model.replace('__','_')
-#         print(full_name_save_model)
-#         path_save_model = os.path.join(subdirectory,full_name_save_model)
+        self.filename_psfs = reader.filename_psfs
+        self.path_model = get_path_model(reader.optics_name,reader.optics_version)
 
-#         self.subdir , self.name_save_model,self.full_name_save_model,self.path_save_model  = subdirectory,self.filename_psfs.replace('hdf5',''),full_name_save_model,path_save_model
-
-#     def save_trained_model(self):
-#         if self.full_name_save_model in os.listdir(self.subdir):
-#             print("BDD already exists.")
-#             remove = input("Replace trained model ? (y/n)")
-#             if remove == "y":
-#                 os.remove(self.path_save_model)
-#                 print("Existing trained model removed") 
-#                 trained_model = self.model.save(self.path_save_model)
-#                 print('New trained model successfully saved.') 
-#             else:
-#                 print("Existing trained model not removed.")
-#         else:
-#             trained_model = self.model.save(self.path_save_model)
-#             print('Trained model successfully saved.') 
-
-#     def load_trained_model(self):
-#         if self.full_name_save_model in os.listdir(self.subdir):
-#             from tensorflow import keras
-#             trained_model = keras.models.load_model(self.path_save_model)
-#             print('Trained model successfully loaded.')
-#             return(trained_model)
-#         else : 
-#             print(f"No existing Trained model with name : {self.model_name+'_'+self.name_save_model+'.h5'} found.")
-#             return(None)
+        for trained_model in self.list_trained_models():
+            print(trained_model)
     
-
-# def split_data(*arrays, train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1):
-#     from sklearn.model_selection import train_test_split
-#     if round(sum([train_ratio, test_ratio, validation_ratio]),9) != 1.0:
-#         raise ValueError("The ratios must sum up to 1.")
-
-#     splitted_arrays = train_test_split(*arrays, test_size=1 - train_ratio,random_state=random_state)
-#     train , test = splitted_arrays[::2], splitted_arrays[1::2]
-#     if validation_ratio != 0:
-#         splitted_arrays = train_test_split(*train, test_size=test_ratio/(test_ratio + validation_ratio),random_state=random_state)
-#         validation , train = splitted_arrays[::2], splitted_arrays[1::2]
-#         return train, test, validation
-#     else:
-#         return train, test
+    def list_trained_models(self):
+        return list_models(dataset_name=self.filename_psfs)
     
-# def split_data(X,Y,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1):
-#     x_train, x_test, y_train, y_test = train_test_split(X, Y, test_size=1 - train_ratio,random_state=random_state)
-#     x_val, x_test, y_val, y_test = train_test_split(x_test, y_test, test_size=test_ratio/(test_ratio + validation_ratio),random_state=random_state)
-#     return x_train, x_test, x_val, y_train, y_test, y_val
+    def save_model(self,model=None,prefix=''):
+        print('Model path : ',self.path_model)
+        try : 
+            self.model_name = model.name
+        except:
+            print('Name not found from built-in model.')
+            self.model_name = input("Enter model name : ")
+        print('Model name : ',self.model_name)
 
-# def split_data(*arrays,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1):
-#     from sklearn.model_selection import train_test_split
-#     if round(sum([train_ratio, test_ratio, validation_ratio]),9) != 1.0:
-#         raise ValueError("The ratios must sum up to 1.")
+        self.filename_model = self.model_name+'_'+prefix+'_'+self.filename_psfs.replace('.hdf5','')+'.h5'
+        self.filename_model = self.filename_model.replace('__','_')
+        self.full_path_model = os.path.join(self.path_model,self.filename_model)
 
-#     splitted_arrays = train_test_split(*arrays, test_size=1 - train_ratio,random_state=random_state)
-#     train , test = splitted_arrays[::2], splitted_arrays[1::2]
-#     if validation_ratio != 0:
-#         splitted_arrays = train_test_split(*train, test_size=test_ratio/(test_ratio + validation_ratio),random_state=random_state)
-#         validation , train = splitted_arrays[::2], splitted_arrays[1::2]
-#         return train, test, validation
-#     else:
-#         return train, test
+        if self.filename_model in self.list_trained_models():
+            print("There is already a model saved with that name.")
+            remove = input("Replace trained model ? (y/n)")
+            if remove == "y":
+                os.remove(os.path.join(self.path_model,self.filename_model))
+                print("Existing trained model removed")
+                model.save(self.full_path_model)
+                print('New trained model successfully saved.')
+                return self.full_path_model
+            else:
+                print("Existing trained model not removed.")
+                return None
+        else:
+            model.save(self.full_path_model)
+            print('New trained model successfully saved.')
+            return self.full_path_model
+        
+    def load_model(self,index=0):
+        try : 
+            trained_model = keras.models.load_model(os.path.join(self.path_model,self.list_trained_models()[index]))
+            print('Trained model successfully loaded.')
+            return(trained_model)
+        except:
+            print(f"No existing Trained model with name : {self.filename_model} found.")
+            return(None)
+  
     
 
 def train_test_validation_split(*arrays, train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1, random_state=None):
@@ -347,12 +328,20 @@ def train_test_validation_split(*arrays, train_ratio=0.7, test_ratio=0.2, valida
     # Ensure ratios sum up to 1
     if round(sum([train_ratio, test_ratio, validation_ratio]), 9) != 1.0:
         raise ValueError("The ratios must sum up to 1.")
-
     # Split each input array into train, test, and validation sets
-    train_datasets, test_validation_datasets = train_test_split(*arrays, test_size=test_ratio + validation_ratio, random_state=random_state)
-    test_datasets, validation_datasets = train_test_split(test_validation_datasets, test_size=validation_ratio / (test_ratio + validation_ratio), random_state=random_state)
-
-    return train_datasets, test_datasets, validation_datasets
+    train_test_validation = train_test_split(*arrays, test_size=1 - train_ratio,random_state=random_state)
+    train , test_validation = train_test_validation[::2], train_test_validation[1::2]
+    results = []
+    if validation_ratio != 0:
+        test_validation = train_test_split(*test_validation, test_size=test_ratio/(test_ratio + validation_ratio),random_state=random_state)
+        validation , test = test_validation[::2], test_validation[1::2]
+        for i in range(len(train)):
+            results+=[train[i], test[i], validation[i]]
+        return results
+    else:
+        for i in range(len(train)):
+            results+=[train[i], test[i]]
+        return results
     
 
 
