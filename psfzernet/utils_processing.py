@@ -12,7 +12,6 @@ global_path = "/datadec/cppm/sauniere/PSFCraft"
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,optics_name,optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,optics_name,optics_version)
-
 def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N_orders='', chromatism=''):
     """
     List all the datasets that match the given parameters. If no parameters are given, all datasets are listed.
@@ -311,10 +310,49 @@ class PSF_Reader:
 #     else:
 #         return train, test
     
-def split_data(X,Y,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1):
-    x_train, x_test, y_train, y_test = train_test_split(X, Y, test_size=1 - train_ratio,random_state=random_state)
-    x_val, x_test, y_val, y_test = train_test_split(x_test, y_test, test_size=test_ratio/(test_ratio + validation_ratio),random_state=random_state)
-    return x_train, x_test, x_val, y_train, y_test, y_val
+# def split_data(X,Y,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1):
+#     x_train, x_test, y_train, y_test = train_test_split(X, Y, test_size=1 - train_ratio,random_state=random_state)
+#     x_val, x_test, y_val, y_test = train_test_split(x_test, y_test, test_size=test_ratio/(test_ratio + validation_ratio),random_state=random_state)
+#     return x_train, x_test, x_val, y_train, y_test, y_val
+
+# def split_data(*arrays,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1):
+#     from sklearn.model_selection import train_test_split
+#     if round(sum([train_ratio, test_ratio, validation_ratio]),9) != 1.0:
+#         raise ValueError("The ratios must sum up to 1.")
+
+#     splitted_arrays = train_test_split(*arrays, test_size=1 - train_ratio,random_state=random_state)
+#     train , test = splitted_arrays[::2], splitted_arrays[1::2]
+#     if validation_ratio != 0:
+#         splitted_arrays = train_test_split(*train, test_size=test_ratio/(test_ratio + validation_ratio),random_state=random_state)
+#         validation , train = splitted_arrays[::2], splitted_arrays[1::2]
+#         return train, test, validation
+#     else:
+#         return train, test
+    
+
+def train_test_validation_split(*arrays, train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1, random_state=None):
+    """
+    Split input arrays into train, test, and validation sets.
+
+    Args:
+    - *arrays: Variable length list of arrays to split.
+    - train_ratio (float): Ratio of the dataset to include in the train split (default: 0.7).
+    - test_ratio (float): Ratio of the dataset to include in the test split (default: 0.2).
+    - validation_ratio (float): Ratio of the dataset to include in the validation split (default: 0.1).
+    - random_state (int or RandomState instance): Controls the random seed for reproducibility (default: None).
+
+    Returns:
+    - train_datasets, test_datasets, validation_datasets: Tuples containing the split datasets for each input array.
+    """
+    # Ensure ratios sum up to 1
+    if round(sum([train_ratio, test_ratio, validation_ratio]), 9) != 1.0:
+        raise ValueError("The ratios must sum up to 1.")
+
+    # Split each input array into train, test, and validation sets
+    train_datasets, test_validation_datasets = train_test_split(*arrays, test_size=test_ratio + validation_ratio, random_state=random_state)
+    test_datasets, validation_datasets = train_test_split(test_validation_datasets, test_size=validation_ratio / (test_ratio + validation_ratio), random_state=random_state)
+
+    return train_datasets, test_datasets, validation_datasets
     
 
 
