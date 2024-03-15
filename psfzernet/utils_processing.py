@@ -7,17 +7,41 @@ import h5py
 
 from sklearn.model_selection import train_test_split
 
+# Environment variable pointing where the datasets and models are stored.
 global_path = "/datadec/cppm/sauniere/PSFCraft"
 
-get_path_data = lambda optics_name : os.path.join(global_path,optics_name,'Datasets')
-get_path_model = lambda optics_name : os.path.join(global_path,optics_name,'Models')
+get_path_data = lambda optics_name,optics_version : os.path.join(global_path,optics_name,optics_version)
+get_path_model = lambda optics_name,optics_version : os.path.join(global_path,optics_name,optics_version)
 
-def list_datasets(optics_name):
+def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N_orders='', chromatism=''):
     """
-    Returns the list of datasets available for the given optics.
+    List all the datasets that match the given parameters. If no parameters are given, all datasets are listed.
     """
-    path = get_path_data(optics_name)
-    return os.listdir(path)
+    def get_matches(file):
+        """
+        Returns True if the given file matches the given parameters.
+        """
+        params = [optics_name, optics_version, psf_size, num_psfs, N_orders, chromatism]
+        empty_params = [True if param == '' else False for param in params] ; matches = [] ; prefixes = ['', '_v', '_N', '_P', '_J', '_Ch']
+        if all(empty_params):
+            return True  # No filters applied, so all files match
+        else:
+            for prefix, param, empty_param in zip(prefixes, params, empty_params):
+                if empty_param:
+                    matches.append(True)
+                else:
+                    matches.append(prefix + param in file)
+        return all(matches)  # Return True if all filters match
+
+    filenames = []
+    for _, _, files in os.walk(global_path):
+        for file in files:
+            if get_matches(file):
+                filenames.append(file)
+    if filenames == []:
+        print('No files found with the given parameters')
+    else:
+        return filenames
 
 def list_all_models(optics_name):
     path = get_path_model(optics_name)
@@ -102,7 +126,9 @@ class PSF_Reader:
     def __init__(self, filename_psfs):
         self.filename_psfs = filename_psfs
         optics_name = filename_psfs.split("_")[0]
-        self.filepath = os.path.join(get_path_data(optics_name),filename_psfs)
+        subversion = 'N' in filename_psfs.split("_")[3]
+        optics_version = filename_psfs.split("_")[1]+'_'+filename_psfs.split("_")[2] if subversion else filename_psfs.split("_")[1]
+        self.filepath = os.path.join(get_path_data(optics_name,optics_version),filename_psfs)
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
         
