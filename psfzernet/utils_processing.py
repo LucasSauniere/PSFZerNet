@@ -105,16 +105,11 @@ def sym_to_abs(weights,minJ=1):
 
 ############################### MAIN HANDLERS ###############################
 
-def arrs_add_noise(arrays,SNR):
+    
+def single_noise_add(img,SNR):
     """
-    Adds random noise to each image resulting in a required SNR.
+    Adds random noise to a single image resulting in a required SNR.
     """
-    noisy_arrays = np.zeros(arrays.shape)
-    for i in range(arrays.shape[0]):
-        noisy_arrays[i] = add_noise(arrays[i],SNR)
-    return(noisy_arrays)
-
-def add_noise(img,SNR):
     # Calculate the signal power
     signal_power = np.sqrt(np.sum(img**2))
     # Calculate the noise power
@@ -126,6 +121,15 @@ def add_noise(img,SNR):
     noisy_img = img + noise
 
     return(noisy_img)
+
+def get_noisy_psfs(psfs,SNR):
+    """
+    Adds random noise to each image resulting in a required SNR.
+    """
+    noisy_psfs = np.zeros(psfs.shape)
+    for i in range(psfs.shape[0]):
+        noisy_psfs[i] = single_noise_add(psfs[i],SNR)
+    return(noisy_psfs)
 
 
 class PSF_Reader: 
@@ -239,7 +243,7 @@ class PSF_Reader:
         # return x_train, y_train, x_test, y_test 
 
     def noisy_data(self,X,SNR = 5):
-        X_noisy = arrs_add_noise(X,SNR)
+        X_noisy = get_noisy_psfs(X,SNR)
         return X_noisy
     
     def get_psf(self, index):
@@ -303,7 +307,7 @@ class PSF_ZerNet:
     def load_model(self,index=0):
         try : 
             trained_model = keras.models.load_model(os.path.join(self.path_model,self.list_trained_models()[index]))
-            print('Trained model successfully loaded.')
+            print(f'\nTrained model successfully loaded : {self.list_trained_models()[index]}')
             return(trained_model)
         except:
             print(f"No existing Trained model with name : {self.filename_model} found.")
