@@ -1,6 +1,6 @@
 import sys 
 sys.path.append('..')
-from psfzernet.utils_processing import list_datasets , PSF_Reader , train_test_validation_split
+from psfzernet.utils import list_datasets , PSF_Reader , train_test_validation_split
 
 filename = 'NewtonianTelescope_v1_N32_P1e5_J28_ChM_W600nm.hdf5'
 database = PSF_Reader(filename_psfs=filename)
@@ -29,7 +29,7 @@ history_model = model.fit(x_train, y_train, epochs=30,
                         validation_data=(x_val, y_val)
                         )
 
-from psfzernet.utils_processing import PSF_ZerNet
+from psfzernet.utils import PSF_ZerNet
 zernet = PSF_ZerNet(database,show_saved_models=False)
 
 zernet.save_model(model)
