@@ -9,6 +9,8 @@ from sklearn.model_selection import train_test_split
 
 from tensorflow import keras
 
+from math import ceil
+
 # Environment variable pointing where the datasets and models are stored.
 global_path = "/datadec/cppm/sauniere/"
 
@@ -362,7 +364,7 @@ def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
     n : int is the number of PSFs to compare per dataset
     '''
     list_kwargs = [X] + [e for e in kwargs]
-    if len(titles)!=len(list_kwargs):
+    if len(titles)!=len(list_kwargs) and len(titles)!=0:
         raise ValueError('The number of titles must be equal to the number of datasets')
     n_rows , n_cols = 1+len(kwargs) , n
     fig,axes = plt.subplots(n_rows,n_cols,figsize=(18,2*(1+len(kwargs))))
@@ -377,7 +379,8 @@ def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
             np.random.seed(0)
             list_indexes = [np.random.randint(0,X.shape[0]-1) for i in range(n)]
             im = ax.imshow(list_kwargs[row][list_indexes[col]] if random else list_kwargs[row][col],cmap = 'jet')
-            ax.set_ylabel(titles[row] if col==0 else '')
+            if len(titles)!=0:
+                ax.set_ylabel(titles[row] if col==0 else '')
             plt.colorbar(im,ax=ax,fraction=0.046, pad=0.04
                          )
             # ax.set_title(f'PSF {list_indexes[col]}' if random else f'PSF {col}')
@@ -425,11 +428,11 @@ def plot_learning_rate(history,savename=None):
     plt.savefig(savename+'.png',dpi=300) if savename!= None else None
     plt.show()
 
-def example_predictions(x_test,y_test,predictions_test,budget_wfe,savename=None):
+def example_predictions(images,estimations,predictions_test,budget_wfe,savename=None):
     '''
-    Plot the predictions of the model on the test set
+    Plot some predictions of the model on a small sample of the test set
     '''
-    N_orders = y_test.shape[1]
+    N_orders = estimations.shape[1]
     budget_wfe_m = budget_wfe*1e-9
     max_budget = np.max(budget_wfe_m)
     fig, axes = plt.subplots(2, 6, figsize=(20, 6))
@@ -438,13 +441,13 @@ def example_predictions(x_test,y_test,predictions_test,budget_wfe,savename=None)
             i = row*axes.shape[1] + col
             ax = axes[row,col]
             if row%2 == 0:
-                ax.imshow(x_test[col], cmap='jet')
+                ax.imshow(images[col], cmap='jet')
                 ax.set(xticks=[], yticks=[])
                 # ax.set_title('PSF n°{}'.format(i+1))
                 # ax.set_xlabel(str([sci_not(num) for num in list(weights[i])]))
                 # ax.set_ylabel('PSF')
             else:
-                ax.plot(range(N_orders),y_test[col],label='True',color='g')
+                ax.plot(range(N_orders),estimations[col],label='True',color='g')
                 ax.plot(range(N_orders),predictions_test[col],label='Predicted',color='b')
                 ax.set_ylim(-1.1,1.1)
                 ax.fill_between(range(N_orders),-budget_wfe_m[1:]/max_budget,budget_wfe_m[1:]/max_budget,alpha=0.2,color="red")
@@ -471,3 +474,191 @@ def example_predictions(x_test,y_test,predictions_test,budget_wfe,savename=None)
     plt.suptitle('Estimated Zernike Polynomials coefficients for random PSFs in the dataset')
     plt.savefig(savename+'.png',dpi=300) if savename!= None else None
     plt.show()
+
+def display_predictions(images,estimations,transp=False,savename=None,ortho=False):
+    """
+    Subplots showing the estimated vs. true Zernike coefficients for each order.
+    """
+    N_orders = estimations.shape[1]
+    titles = Optical_aberration_names_short[1:]
+    n_rows = ceil(N_orders/5)
+    n_cols = ceil(N_orders/n_rows)
+    
+    fig,axes = plt.subplots(n_rows,n_cols,figsize=(20,int(4*n_rows)))
+    plt.subplots_adjust(wspace=0.2,hspace=0.2)
+
+    for i,ax in enumerate(axes.flatten()):
+        if i>=N_orders :
+            ax.axis('off')
+        else:
+            ax.hist2d(images.T[i], estimations.T[i],
+                        # cmap = mymap, 
+                        cmap = 'magma', 
+                        cmin=1e-20,
+                        # bins=int(x.shape[0]/400),
+                        bins=50,
+                    )
+    for row in range(n_rows): 
+        for col in range(n_cols):
+            try : 
+                ax = axes[row,col]
+            except:
+                ax = axes[col]
+            if row*n_cols+col < N_orders:
+                ax.set_title(titles[row*n_cols+col],color='white' if transp else 'black')
+                ax.plot([-1, 1], [-1, 1], transform=ax.transAxes,linestyle='--',color='green')
+                ax.axhline(0,linestyle='--',color='k',linewidth=1)
+                ax.axvline(0,linestyle='--',color='k',linewidth=1)
+                if ortho : 
+                    ax.set_xlim(-1,1) ; ax.set_ylim(-1,1)
+                # ax.legend(loc='upper left')
+                ax.set_xlabel('True coefficients' if row == n_rows-1 else '',color='white' if transp else 'black')
+                ax.set_ylabel('Predicted coefficients' if col == 0 else '',color='white' if transp else 'black')
+            else :
+                ax.axis('off')
+            if transp : 
+                ax.tick_params(colors='white')
+                ax.spines['bottom'].set_color('white')
+                ax.spines['top'].set_color('white')
+                ax.spines['left'].set_color('white')
+                ax.spines['right'].set_color('white')
+                ax.xaxis.label.set_color('white')
+    # plt.savefig(image_folder+savename+'_results2.png') if savename != None else None
+    # plt.savefig('Results4.png',dpi=300,transparent=transp)
+    plt.savefig(savename+'.png',dpi=300) if savename!= None else None
+    plt.show()
+
+def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [], amplitude_hist = 0.25,err_type='rmse',savename=None):
+        '''
+        Plots the true vs. predicted coefficients for a given model
+        Shape of x and y should be (n_samples, n_orders) or (n_samples,)
+        For all orders, the colormap will be chosen depending on the Noll Index
+        For a single order, the colormap will be chosen depending on the points density
+
+        Inputs :
+        - x : true coefficients
+        - y : predicted coefficients
+        - noll_index : Noll index of the order to plot (if None, plot all orders)
+        - excluded_orders : list of orders to exclude from the plot
+        - amplitude_hist : amplitude of the horizontal histogram
+        - err_type : 'std' or 'rms' or 'rmse' or 'sem', value calculated for the error bars of the horizontal histogram (default = 'std' standard deviation, 'sem' = standard error of the mean, 'rms' = root mean square error, 'rmse' = root mean square error)
+        
+        '''
+
+        # ----------------  FIGURE  ------------------------
+        fig = plt.figure(1, figsize=(5,5))
+        import matplotlib.gridspec as gridspec 
+        from matplotlib.colorbar import Colorbar ; import matplotlib as mpl
+        gs = gridspec.GridSpec(2,2, height_ratios=[1,0.2], width_ratios=[1,0.07])
+        gs.update(left=0.05, right=0.95, bottom=0.08, top=0.93, wspace=0.08, hspace=0.09)
+
+        # x = x.T ; y = y.T # shape (n_orders, n_samples)
+
+        N_orders = x.shape[1]
+        # N_orders = x.shape[0] if len(x.shape)>1 else 1
+        # print(N_orders)
+        multi_order = False if noll_index!=None else True
+        if not multi_order:
+            x , y = x[noll_index-1] , y[noll_index-1]
+        # print(multi_order)
+        cmap = mpl.colormaps['magma']
+
+        ax1 = plt.subplot(gs[0,0])
+        # ----------------  SCATTER PLOT  ------------------------
+        if multi_order:
+            # for i,index in enumerate([index for index in range(N_orders) if index not in excluded_orders]):
+            for i,index in enumerate([index for index in range(N_orders)]):
+                ax1.scatter(x[index],y[index],
+                    s=2,
+                    color=cmap(np.linspace(0, 1, N_orders))[index],
+                    alpha=0.3
+                    )
+            plt1 = [0]
+        else : 
+            plt1 = ax1.hist2d(x, y, 
+                            # cmap = mymap, 
+                            cmap = 'magma', 
+                            cmin=1e-20,
+                            # bins=int(x.shape[0]/400),
+                            bins=50,
+                        )
+        ax1.plot([0, 1], [0, 1], transform=ax1.transAxes,linestyle='--',color='red')
+        ax1.axhline(0,linestyle='--',color='k',linewidth=1)
+        ax1.axvline(0,linestyle='--',color='k',linewidth=1)
+        ax1.plot([0, 1], [0, 1], transform=ax1.transAxes,linestyle='--',color='red')
+        ax1.grid(True)
+        ax1.set_xlim([-1,1]) ; ax1.set_ylim([-1,1])
+        ax1.set_xlabel(r' ') 
+        ax1.set_ylabel(r'Predicted coefficients')
+        ax1.tick_params(axis='both', which='both', length=0)
+
+        if len(plt1) == 4: # If we have a 2D histogram
+            mappable = plt1[3]
+        else : 
+            mappable = plt1 # If we have a scatter plot
+        # ax1.set(aspect='equal')
+
+        if multi_order:
+            norm = mpl.colors.BoundaryNorm(range(N_orders+1), cmap.N)
+            mappable = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
+            labels = [1+1+i for i in range(N_orders)] # Shifted from 0 to 2 because Piston is removed
+            ticks = np.arange(0+0.5,N_orders+0.5,1)
+
+        # ----------------  COLOR BAR  ---------------------------
+        ax2 = plt.subplot(gs[0,1])
+        cb = Colorbar(ax = ax2, mappable = mappable, orientation = 'vertical', ticklocation = 'right',label="Noll Index" if multi_order else "Number of points per pixel")
+        if multi_order:
+            cb.set_ticks(ticks=ticks,labels=labels)
+        
+        ax1h = plt.subplot(gs[1,0])
+        ax1h.set_xlabel(r'True coefficients')
+
+        def plot_std_mean_hist(ax,bin_width=0.1):
+            # ----------------  ERROR BAR PLOT  ---------------------
+            # bin_width = 0.05
+            num_bins = int(2/bin_width)
+            true_vals = x
+            predicted_vals = y
+            bin_edges = np.linspace(-1, 1, num_bins+1)
+            true_bins = np.digitize(true_vals, bin_edges) # shape (n_samples,) with values between 1 and num_bins+1 to make x values match with intervals
+            
+            # predicted_bins = np.digitize(predicted_vals, bin_edges)
+            mean_diffs = np.array([np.mean(predicted_vals[true_bins==i] - true_vals[true_bins==i]) for i in range(1, num_bins+1)])
+            std_diffs = np.array([np.std(predicted_vals[true_bins==i] - true_vals[true_bins==i]) for i in range(1, num_bins+1)])
+            bin_centers = np.linspace(-1+bin_width/2, 1-bin_width/2, num_bins)
+
+            x_rms = np.array([np.sqrt(np.mean((true_vals[true_bins==i])**2)) for i in range(1, num_bins+1)])
+            x_rmse = np.array([np.sqrt(np.mean((predicted_vals[true_bins==i] - true_vals[true_bins==i])**2)) for i in range(1, num_bins+1)])
+            x_sem = np.array([np.std(true_vals[true_bins==i])/np.sqrt(np.sum(true_bins==i)) for i in range(1, num_bins+1)])
+
+            ax.errorbar(bin_centers, mean_diffs, 
+                        # xerr=bin_width/2,
+                        yerr=std_diffs if err_type=='std' else (x_rms if err_type=='rms' else (x_rmse if err_type=='rmse' else x_sem)), 
+                        fmt='o', 
+                        ecolor='red', elinewidth=2, capsize=1, 
+                        #  barsabove=False, lolims=False, uplims=False, xlolims=False, xuplims=False, 
+                        #  errorevery=1, capthick=None,
+                        label='Mean & Std' if err_type=='std' else ('Mean & RMS' if err_type=='rms' else ('Mean & RMSE' if err_type=='rmse' else 'Mean & SEM')),
+                        )                  
+        
+            ax.axhline(0, color='k', linestyle='--')
+            ax.fill_between(bin_centers,mean_diffs-std_diffs, mean_diffs+std_diffs,alpha=0.3,
+                            label=u"Mean \u00B1 STD",
+                            )
+            # ax1t.legend(loc='upper right')
+            ax.set_ylabel(r'Prediction error')
+            ax.set_xlim(-1,1)
+            # ax.set_ylim(-amplitude_hist,amplitude_hist)
+            yabs_max = abs(max(ax.get_ylim(), key=abs))
+            ax.set_ylim(ymin=-yabs_max, ymax=yabs_max)  
+            ax.grid(True)
+            ax.set_xticklabels([])
+            ax.legend(bbox_to_anchor=(1.01, 0.95))
+
+        plot_std_mean_hist(ax1h)
+
+        title = 'Predicted vs. True coefficients'
+        ax1.set_title(title+f' (N = {noll_index}, {Optical_aberration_names_short[noll_index-1]})' if not multi_order else title+' (all orders)',fontsize=14)
+        
+        plt.savefig(savename+'.png',dpi=300) if savename!= None else None
+        plt.show()
