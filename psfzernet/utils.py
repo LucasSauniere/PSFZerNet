@@ -17,6 +17,11 @@ global_path = "/datadec/cppm/sauniere/"
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,optics_version)
 
+def get_opticsname_version(dataset_name):
+    optics_name = dataset_name.split("_")[0]
+    subversion = 'N' in dataset_name.split("_")[3]
+    optics_version = dataset_name.split("_")[1]+'_'+dataset_name.split("_")[2] if subversion else dataset_name.split("_")[1]
+    return optics_name, optics_version
 
 def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N_orders='', chromatism=''):
     """
@@ -47,12 +52,6 @@ def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N
         print('No files found with the given parameters')
     else:
         return [f for f in filenames if f.endswith('.hdf5')]
-    
-def get_opticsname_version(dataset_name):
-    optics_name = dataset_name.split("_")[0]
-    subversion = 'N' in dataset_name.split("_")[3]
-    optics_version = dataset_name.split("_")[1]+'_'+dataset_name.split("_")[2] if subversion else dataset_name.split("_")[1]
-    return optics_name, optics_version
 
 
 def list_models(dataset_name):
@@ -309,22 +308,22 @@ class PSF_ZerNet:
             os.makedirs(subfolder_path)
             print(f"Subfolder '{prefix}' created.")
 
-        # if self.filename_model in self.list_trained_models():
-        #     print("There is already a model saved with that name.")
-        #     remove = input("Replace trained model ? (y/n)")
-        #     if remove == "y":
-        #         os.remove(os.path.join(self.path_model,self.filename_model))
-        #         print("Existing trained model removed")
-        #         model.save(self.full_path_model)
-        #         print('New trained model successfully saved.')
-        #         return self.full_path_model
-        #     else:
-        #         print("Existing trained model not removed.")
-        #         return None
-        # else:
-        #     model.save(self.full_path_model)
-        #     print('New trained model successfully saved.')
-        #     return self.full_path_model
+        if self.filename_model in self.list_trained_models():
+            print("There is already a model saved with that name.")
+            remove = input("Replace trained model ? (y/n)")
+            if remove == "y":
+                os.remove(os.path.join(self.path_model,self.filename_model))
+                print("Existing trained model removed")
+                model.save(self.full_path_model)
+                print('New trained model successfully saved.')
+                return self.full_path_model
+            else:
+                print("Existing trained model not removed.")
+                return None
+        else:
+            model.save(self.full_path_model)
+            print('New trained model successfully saved.')
+            return self.full_path_model
         
     def load_model(self,index=0):
         try : 

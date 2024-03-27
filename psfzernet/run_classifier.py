@@ -2,7 +2,7 @@ import sys
 sys.path.append('..')
 from psfzernet.utils import list_datasets , PSF_Reader , train_test_validation_split
 
-filename = 'NewtonianTelescope_v1_3_N32_P1e5_J28_ChM_W200nm.hdf5'
+filename = 'NewtonianTelescope_v1_5_N32_P1e5_J28_ChM_W200nm.hdf5'
 database = PSF_Reader(filename_psfs=filename)
 SNR = 50
 X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(oversampled=False,noise=SNR)
