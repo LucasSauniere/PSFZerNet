@@ -147,7 +147,7 @@ class PSF_Reader:
     This class is used to read the PSFs from a file.
     """
 
-    def __init__(self, filename_psfs):
+    def __init__(self, filename_psfs,scale=1):
         self.filename_psfs = filename_psfs
         self.optics_name,self.optics_version = get_opticsname_version(filename_psfs)
         
@@ -165,6 +165,8 @@ class PSF_Reader:
         self.max_J = file['METADATA']['max_J'][()]
         self.wfe_budget = file['METADATA']['wfe_budget'][()]
         self.chromatism = file['METADATA']['chromatism'][()]
+
+        self.scale = scale
 
         if self.chromatism == 'poly':
             self.sampling_wl = file['METADATA']['sampling_wl'][()]
@@ -187,10 +189,11 @@ class PSF_Reader:
     def get_psfs_weights(self,oversampled=False):
         print('Retrieving the psfs and weights.')
         file = h5py.File(self.filepath, 'r')
+        step = int(1/self.scale) # To extract only a part of the database respecting the scale.
         if oversampled : 
-            psfs,weights = file['DATA']['all_psfs_oversamp'][()],file['DATA']['all_weights'][()]
+            psfs,weights = file['DATA']['all_psfs_oversamp'][()][::step],file['DATA']['all_weights'][()][::step]
         else : 
-            psfs,weights = file['DATA']['all_psfs'][()],file['DATA']['all_weights'][()]
+            psfs,weights = file['DATA']['all_psfs'][()][::step],file['DATA']['all_weights'][()][::step]
 
         if file.__bool__():
             file.close()
