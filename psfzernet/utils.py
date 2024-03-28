@@ -306,7 +306,7 @@ class PSF_ZerNet:
         subfolder_path = self.path_model
         if not os.path.exists(subfolder_path):
             os.makedirs(subfolder_path)
-            print(f"Subfolder '{prefix}' created.")
+            print(f"Subfolder '{subfolder_path}' created.\n")
 
         if self.filename_model in self.list_trained_models():
             print("There is already a model saved with that name.")
