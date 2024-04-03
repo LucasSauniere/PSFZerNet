@@ -45,6 +45,6 @@ def get_model(img_size, N_orders,n_filters_conv=10,n_filters_dense=10,final_acti
     # output = Dense(N_orders, activation='tanh')(dense_4)
 
     model = Model(inputs=[input_img], outputs=output)
-    model._name = 'Enhanced_Inception'
+    model._name = 'ZerNet'
 
     return model
