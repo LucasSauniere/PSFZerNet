@@ -41,6 +41,9 @@ import numpy as np
 
 
 class PSF_Reconstruction:
+    """
+    This class requires to have psfcraft module installed.
+    """
     def __init__(self, reader):
         self.reader = reader
         # func_obj = getattr(psfcraft_core, reader.optics_name)
@@ -53,8 +56,8 @@ class PSF_Reconstruction:
         OPTICS_SECONDARY_RADIUS = 0.1 # Meters
 
         SIZE_PSF = reader.size_psf
-        N_PSFS = reader.N_psfs
-        WFE_BUDGET = [0.] * reader.N_orders
+        N_PSFS = reader.n_psfs
+        WFE_BUDGET = [0.] * reader.n_orders
 
         SOURCE_DEFAULT = reader.source
         CHROMATISM = 'mono'
@@ -78,19 +81,24 @@ class PSF_Reconstruction:
                                     sampling_wl = SAMPLING_WL_DEFAULT 
                                     )
         
-    def reconstruct_psf(self, coefficients):
+    def reconstruct_psf(self, coefficients,oversampled=False):
         """
         Single version of the reconstruction.
         """
-        return self.generator.simulate_single_psf(coefficients)
+        denormalized_coefficients = coefficients*max(self.reader.wfe_budget)*1e-9
+        _ , oversampled_psf , sampled_psf = self.generator.simulate_single_psf(wfe_budget=denormalized_coefficients,
+                                                                               source = self.reader.source,
+                                                                            #    sampling_wl=self.reader.sampling_wl
+                                                                               )
+        return oversampled_psf if oversampled else sampled_psf
     
-    def reconstruct_psfs(self,coefficients):
+    def reconstruct_psfs(self,coefficients,oversampled=False):
         """
         Coefficients can be of shape (num_samples,N_orders)
         """
         psfs = np.zeros((coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
         for i in range(coefficients.shape[0]):
-            psfs[i] = self.reconstruct_psf(coefficients[i])
+            psfs[i] = self.reconstruct_psf(coefficients[i],oversampled=oversampled)
         return psfs
     
 

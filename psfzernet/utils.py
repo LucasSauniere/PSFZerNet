@@ -14,14 +14,14 @@ from math import ceil
 # Environment variable pointing where the datasets and models are stored.
 global_path = "/datadec/cppm/sauniere/"
 
-get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,optics_version)
-get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,optics_version)
+get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
+get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
 
 def get_opticsname_version(dataset_name):
     optics_name = dataset_name.split("_")[0]
     subversion = 'N' in dataset_name.split("_")[3]
     optics_version = dataset_name.split("_")[1]+'_'+dataset_name.split("_")[2] if subversion else dataset_name.split("_")[1]
-    return optics_name, optics_version
+    return optics_name, optics_version[1:] # from 2nd element for version to remove the 'v'
 
 def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N_orders='', chromatism=''):
     """
@@ -51,7 +51,11 @@ def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N
     if filenames == []:
         print('No files found with the given parameters')
     else:
-        return [f for f in filenames if f.endswith('.hdf5')]
+        hdf5_files = [f for f in filenames if f.endswith('.hdf5')]
+        if hdf5_files==[]:
+            print('No hdf5 files found with the given parameters')
+        else:
+            return hdf5_files
 
 
 def list_models(dataset_name):
@@ -147,50 +151,55 @@ class PSF_Reader:
     This class is used to read the PSFs from a file.
     """
 
-    def __init__(self, filename_psfs,scale=1):
+    def __init__(self, filename_psfs, oversampled = False, scale=1):
         self.filename_psfs = filename_psfs
-        self.optics_name,self.optics_version = get_opticsname_version(filename_psfs)
-        
-        self.filepath = os.path.join(get_path_data(self.optics_name,self.optics_version),filename_psfs)
+        self.optics_name, self.optics_version = get_opticsname_version(filename_psfs)
+        self.filepath = os.path.join(get_path_data(self.optics_name, self.optics_version), filename_psfs)
+
+        self.oversampled = oversampled
+        self.scale = scale
 
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
-        
-        file = h5py.File(self.filepath, 'r')
 
-        self.size_psf = file['METADATA']['size_psf'][()]
-        self.min_J = 1
-        self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
-        self.N_psfs = file['METADATA']['n_psfs'][()]
-        self.max_J = file['METADATA']['max_J'][()]
-        self.wfe_budget = file['METADATA']['wfe_budget'][()]
-        self.chromatism = file['METADATA']['chromatism'][()]
+        # # Replaced with load_metadata method 
+        # file = h5py.File(self.filepath, 'r')
 
-        self.scale = scale
+        # self.size_psf = file['METADATA']['size_psf'][()]
+        # self.min_J = 1
+        # self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
+        # self.n_psfs = file['METADATA']['n_psfs'][()]
+        # self.max_J = file['METADATA']['max_J'][()]
+        # self.wfe_budget = file['METADATA']['wfe_budget'][()]
+        # self.chromatism = file['METADATA']['chromatism'][()]
 
-        if self.chromatism == 'poly':
-            self.sampling_wl = file['METADATA']['sampling_wl'][()]
-            # self.spectral_types = file['METADATA']['spectral_types'][()]
-        else:
-            self.source = file['METADATA']['wavelength'][()]
+        # if self.chromatism == 'poly':
+        #     self.sampling_wl = file['METADATA']['sampling_wl'][()]
+        # else:
+        #     self.source = file['METADATA']['wavelength'][()]
 
-        # Too much memory taken when saving it in the object
-        # self.all_psfs = file['DATA']['all_psfs'][()]
-        # self.all_oversamp_psfs = file['DATA']['all_psfs_oversamp'][()]
-        # self.all_weights = file['DATA']['all_weights'][()]
+        # self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
 
-        self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
+        # if file.__bool__():
+        #     file.close()
 
-        if file.__bool__():
-            file.close()
+        self.load_metadata()
 
-        self.oversampled = False
+    def load_metadata(self):
+        with h5py.File(self.filepath, 'r') as file:
+            metadata_group = file['METADATA']
+            for key in metadata_group.keys():
+                setattr(self, key, metadata_group[key][()])
+            if self.chromatism == 'poly':
+                self.sampling_wl = metadata_group['sampling_wl'][()]
+            else:
+                self.source = metadata_group['wavelength'][()]
 
-    def get_psfs_weights(self,oversampled=False):
+    def get_psfs_weights(self):
         print('Retrieving the psfs and weights.')
         file = h5py.File(self.filepath, 'r')
         step = int(1/self.scale) # To extract only a part of the database respecting the scale.
-        if oversampled : 
+        if self.oversampled : 
             psfs,weights = file['DATA']['all_psfs_oversamp'][()][::step],file['DATA']['all_weights'][()][::step]
         else : 
             psfs,weights = file['DATA']['all_psfs'][()][::step],file['DATA']['all_weights'][()][::step]
@@ -211,8 +220,8 @@ class PSF_Reader:
             - Z-Score normalization: This method scales the data so that it has a mean of zero and a standard deviation of one.
         '''
         self.norm_psf = norm_psf ; self.norm_weights = norm_weights
-        output = []
-        for count,type,data in zip(range(4),[norm_psf,norm_psf,norm_weights,norm_weights],[X,X_noisy,Y,Y_abs]):
+        output = [] ; self.dict_min_max_mean_std = {}
+        for count,type,data,label in zip(range(4),[norm_psf,norm_psf,norm_weights,norm_weights],[X,X_noisy,Y,Y_abs],['X','X_noisy','Y','Y_abs']):
             normalized_data = np.zeros(data.shape)
             if type == 'none':
                 normalized_data = data
@@ -224,39 +233,35 @@ class PSF_Reader:
                 normalized_data = data - data.mean()
             elif type == 'z_score':
                 normalized_data = (data - data.mean()) / data.std()
+            # Create a dictionnary containing a dictionnary for each array to save min max mean and std for each array to use later to denormalize the data.
+            self.dict_min_max_mean_std[label] = {'min':data.min(),'max':data.max(),'mean':data.mean(),'std':data.std()}
             output.append(normalized_data)
         # self.modif_psfs, self.modif_weights = output
         return(output)
     
-    def preprocess(self,oversampled=False,noise=None):
+    def preprocess(self,noise=None):
         '''
         Preprocess the data by resizing the images and normalizing them.
         noise : int, SNR value for the noisy data
         '''
         print("\n\nBeginning preprocessing...")
-        self.oversampled = oversampled
-        psfs,weights = self.get_psfs_weights(oversampled=oversampled)
-        psfs,weights = psfs,weights[:,1:] # We remove the first column which is the piston
-        # psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
+        psfs, weights = self.get_psfs_weights()
+        weights = weights[:, 1:]  # We remove the first column which is the piston
 
-        # self.X = psfs ; self.Y = weights
-        if noise!=None:
-            psfs_noisy = self.noisy_data(psfs,SNR=noise)
-        else : 
+        if noise is not None:
+            psfs_noisy = self.noisy_data(psfs, SNR=noise)
+        else:
             psfs_noisy = np.zeros(psfs.shape)
 
-        # Operation to make all ambiguous coefficients absolute.
+        # Convert to absolute values the coefficients of Zernike Polynomials with ambiguous orders
         weights_abs = sym_to_abs(weights)
 
-        # Normalization of the PSFs
-        X_N, X_noisy_N, Y_N, Y_abs_N = self.normalization(psfs,psfs_noisy,weights,weights_abs,norm_psf='min_max',norm_weights='max')
-        # self.N_orders = Y_N.shape[1]
+        X_N, X_noisy_N, Y_N, Y_abs_N = self.normalization(psfs, psfs_noisy, weights, weights_abs,
+                                                           norm_psf='min_max', norm_weights='max')
 
         print('Preprocessing done !')
-
         return X_N, X_noisy_N, Y_N, Y_abs_N
 
-        # return x_train, y_train, x_test, y_test 
 
     def noisy_data(self,X,SNR = 5):
         X_noisy = get_noisy_psfs(X,SNR)
@@ -284,7 +289,7 @@ class PSF_ZerNet:
         if reader.oversampled :
             self.filename_psfs = reader.filename_psfs.replace('N'+reader.size_psf,'N'+str(reader.size_psf*2))
         self.filename_psfs = reader.filename_psfs
-        self.path_model = get_path_model(reader.optics_name,reader.optics_version)
+        self.path_model = get_path_model(reader.optics_name, reader.optics_version)
 
         for trained_model in self.list_trained_models():
             print(trained_model)
@@ -334,7 +339,7 @@ class PSF_ZerNet:
             print(f'\nTrained model successfully loaded : {self.list_trained_models()[index]}')
             return(trained_model)
         except:
-            print(f"No existing Trained model with name : {self.filename_model} found.")
+            print(f"No existing Trained model found.")
             return(None)
   
     
@@ -403,6 +408,15 @@ def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
             # ax.set_title(f'PSF {list_indexes[col]}' if random else f'PSF {col}')
     plt.suptitle('Image samples from dataset(s)')
     plt.show()
+
+
+def diff_plot_psf(psf1,psf2,titles=['PSF 1','PSF 2']):
+    from psfcraft import display_psf
+    fig,axes = plt.subplots(1,3,figsize=(15,5))
+    display_psf(psf1,ax=axes[0],title=titles[0])
+    display_psf(psf2,ax=axes[1],title=titles[1])
+    display_psf(psf1-psf2,ax=axes[2],title="Difference")
+    return fig,axes
 
 
 def plot_learning_rate(history,savename=None):
