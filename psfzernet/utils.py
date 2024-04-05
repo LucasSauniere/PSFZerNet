@@ -410,14 +410,27 @@ def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
     plt.show()
 
 
-def diff_plot_psf(psf1,psf2,titles=['PSF 1','PSF 2']):
+def diff_plot_psf(psf1,psf2,titles=['PSF 1','PSF 2'],return_ax = False):
     from psfcraft import display_psf
     fig,axes = plt.subplots(1,3,figsize=(15,5))
-    display_psf(psf1,ax=axes[0],title=titles[0])
-    display_psf(psf2,ax=axes[1],title=titles[1])
-    display_psf(psf1-psf2,ax=axes[2],title="Difference")
-    return fig,axes
+    for i,ax in zip(range(3),axes) :
+        title = titles[i] if i!=2 else 'Difference'
+        display_psf([psf1,psf2,psf1-psf2][i],ax=ax,title=title)
+    if return_ax:
+        return fig,axes
+    else:
+        plt.show()
 
+def diff_plot_psf_2(psf1,psf2,titles=['PSF 1','PSF 2']):
+    fig,axes = plt.subplots(1,3,figsize=(15,5))
+    data = [psf1,psf2,psf1-psf2]
+    maximum = np.max([np.max(np.abs(d)) for d in data])
+    for i,ax,d in zip(range(3),axes,data):
+        title = titles[i] if i!=2 else 'Difference'
+        im = ax.imshow(d,cmap='jet',vmax=maximum)
+        ax.set_title(title)
+        fig.colorbar(im,ax=ax,fraction=0.046, pad=0.04)
+    return fig,axes
 
 def plot_learning_rate(history,savename=None):
     '''

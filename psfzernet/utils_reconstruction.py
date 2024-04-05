@@ -3,46 +3,11 @@ from psfcraft import psfcraft_core
 from psfcraft import utils as psfcraft_utils
 import numpy as np
 
-# Using PSFCraft and the PSF_Reader class, create a class PSF_Reconstruction that can be used to reconstruct the PSF from the coefficients.
-        
-# class PSF_Reconstruction:
-#     def __init__(self, reader):
-#         self.reader = reader
-#         func_obj = getattr(psfcraft_core, reader.optics_name)
-        
-#         OPTICS_PRIMARY_RADIUS = 0.5
-#         OPTICS_SECONDARY_RADIUS = 0.1        
-
-#         self.optics_class = func_obj(name = reader.optics_name,
-#                                     version = reader.optics_version,
-#                                     primary_radius = OPTICS_PRIMARY_RADIUS,
-#                                     secondary_radius = OPTICS_SECONDARY_RADIUS,
-#                                     size_psf = reader.size_psf,
-#                                     # N_psfs = reader.N_psfs,
-#                                     wfe_budget = [0.],
-#                                     )
-
-#     def reconstruct_psf(self, coefficients):
-#         """
-#         Single version of the reconstruction.
-#         """
-#         self.optics_class.wfe_coefficients = coefficients
-#         psf = self.optics_class.calc_psf(monochromatic=self.reader.source)
-#         return psf
-
-#     def reconstruct_psfs(self,coefficients):
-#         """
-#         Coefficients can be of shape (num_samples,N_orders)
-#         """
-#         psfs = np.zeros((coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
-#         for i in range(coefficients.shape[0]):
-#             psfs[i] = self.reconstruct_psf(coefficients[i])
-#         return psfs
-
 
 class PSF_Reconstruction:
     """
     This class requires to have psfcraft module installed.
+    It works only if reader is using default normalization.
     """
     def __init__(self, reader):
         self.reader = reader
@@ -80,12 +45,43 @@ class PSF_Reconstruction:
                                     filter = FILTER_DEFAULT, 
                                     sampling_wl = SAMPLING_WL_DEFAULT 
                                     )
-        
-    def reconstruct_psf(self, coefficients,oversampled=False):
+    def normalize_coefs(self,coefficients):
+        return coefficients/max(self.reader.wfe_budget)*1e9
+    
+    def denormalize_coefs(self,coefficients):
+        return coefficients*max(self.reader.wfe_budget)*1e-9
+    
+    def normalize_psf(self,psf,which='X'):
+        try : 
+            dict = self.reader.dict_min_max_mean_std[which]
+            mini,maxi,mean,std = dict['min'],dict['max'],dict['mean'],dict['std']
+        except :
+            raise ValueError('which must be one of the following : X , X_noisy , Y , Y_abs')
+        return psf*(maxi-mini)+mini
+    
+    def denormalize_psf(self,psf,which='X'):
+        try : 
+            dict = self.reader.dict_min_max_mean_std[which]
+            mini,maxi,mean,std = dict['min'],dict['max'],dict['mean'],dict['std']
+        except :
+            raise ValueError('which must be one of the following : X , X_noisy , Y , Y_abs')
+        return psf*(maxi-mini)+mini
+    
+    # Make a function that takes either normalize_coefs, denormalize_coefs or normalize_psf, 
+    # denormalize_psf and makes this function work for arrays of an additionnal dimension.
+    # For example, denormalize_psfs loops on the first dimension of the array and uses denormalize_psf on each array : 
+    # STILL NEED TO BE IMPLEMENTED 
+
+    def reconstruct_psf(self, coefficients,oversampled=False,maximum_index=None):
         """
-        Single version of the reconstruction.
+        Single version of the reconstruction, produces a normalized psf using normalized coefficients.
         """
-        denormalized_coefficients = coefficients*max(self.reader.wfe_budget)*1e-9
+        denormalized_coefficients = self.denormalize_coefs(coefficients)
+        # Insert a 0 at the beginning of the coefficients as the normalized coefficients don't contain any piston coefficient (equal to 0).
+        denormalized_coefficients = np.insert(denormalized_coefficients,0,0)
+        # Set a maximum index for reconstruction
+        maximum_index = maximum_index if maximum_index is not None else self.reader.max_J
+        denormalized_coefficients = denormalized_coefficients[:maximum_index+1]
         _ , oversampled_psf , sampled_psf = self.generator.simulate_single_psf(wfe_budget=denormalized_coefficients,
                                                                                source = self.reader.source,
                                                                             #    sampling_wl=self.reader.sampling_wl
