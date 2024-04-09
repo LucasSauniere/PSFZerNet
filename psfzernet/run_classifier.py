@@ -13,7 +13,7 @@ from psfzernet.modules.keras.models.ZerNet import get_model as ZerNet_model
 
 model = ZerNet_model(
     img_size= 32,
-    N_orders= database.N_orders,
+    N_orders= database.n_orders,
     n_filters_conv= 10,
     n_filters_dense= 10,
     final_activation= 'tanh'
