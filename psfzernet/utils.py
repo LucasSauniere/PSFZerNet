@@ -186,6 +186,7 @@ class PSF_Reader:
         self.load_metadata()
 
     def load_metadata(self):
+        self.min_J = 1
         with h5py.File(self.filepath, 'r') as file:
             metadata_group = file['METADATA']
             for key in metadata_group.keys():

@@ -22,7 +22,7 @@ for version in range(8):
 
             model = ZerNet_model(
                 img_size= 32,
-                N_orders= database.n_orders,
+                N_orders= database.n_orders - database.min_J,
                 n_filters_conv= 10,
                 n_filters_dense= 10,
                 final_activation= 'tanh'
