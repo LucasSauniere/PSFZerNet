@@ -7,6 +7,7 @@ import h5py
 
 from sklearn.model_selection import train_test_split
 
+from matplotlib import pyplot as plt
 from tensorflow import keras
 
 from math import ceil
@@ -289,11 +290,13 @@ class PSF_ZerNet:
 
         if reader.oversampled :
             self.filename_psfs = reader.filename_psfs.replace('N'+reader.size_psf,'N'+str(reader.size_psf*2))
-        self.filename_psfs = reader.filename_psfs
+        else : 
+            self.filename_psfs = reader.filename_psfs
         self.path_model = get_path_model(reader.optics_name, reader.optics_version)
 
-        for trained_model in self.list_trained_models():
-            print(trained_model)
+        if show_saved_models:
+            for trained_model in self.list_trained_models():
+                print(trained_model)
     
     def list_trained_models(self):
         return list_models(dataset_name=self.filename_psfs)
@@ -307,8 +310,12 @@ class PSF_ZerNet:
             self.model_name = input("Enter model name : ")
         print('Model name : ',self.model_name)
 
-        self.filename_model = self.model_name+'_'+prefix+'_'+self.filename_psfs.replace('.hdf5','')+'.h5'
+        self.filename_model = self.model_name+'_'+prefix+'_'+\
+                                                    'S'+str(self.reader.scale) +\
+                self.filename_psfs.replace('.hdf5','')+'.h5'
         self.filename_model = self.filename_model.replace('__','_')
+        self.filename_model = self.filename_model.replace('S1','') 
+        # print(self.filename_model)
         self.full_path_model = os.path.join(self.path_model,self.filename_model)
 
         # Check if the subfolder exists, if not, create it
@@ -379,7 +386,6 @@ def train_test_validation_split(*arrays, train_ratio=0.7, test_ratio=0.2, valida
     
 
 
-from matplotlib import pyplot as plt
 def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
     '''
     Allows to compare the PSFs, for example the original PSFs, the noisy PSFs and the denoised PSFs
@@ -439,8 +445,6 @@ def plot_learning_rate(history,savename=None):
     Takes as input the history of the training. ex : history = model.fit(...)
     '''
     from matplotlib import cm
-    from matplotlib import pyplot as plt
-    import numpy as np
     fig = plt.figure(figsize=(10,5))
     host = fig.add_subplot(111) # host is the main axis
     host.set_yscale('log')
