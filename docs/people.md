@@ -1,4 +1,4 @@
-# The Minds Behind PSFZernet
+# The Minds Behind PSFZerNet
 
 ## Principal Investigators:
 
