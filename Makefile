@@ -2,7 +2,7 @@
 
 pre-build:
 	cp README.md docs/index.md
-	cp LICENSE docs/
+	cp LICENSE.md docs/
 	cp -r images docs/
 	cp notebooks/*.ipynb docs/
 
