@@ -2,3 +2,9 @@ numpy
 pandas
 keras
 tensorflow
+mkdocs
+mkdocs-material
+BeautifulSoup4
+mkdocstrings
+mkdocs-jupyter
+mkdocstrings-python

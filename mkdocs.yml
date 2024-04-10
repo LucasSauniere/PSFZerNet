@@ -1,0 +1,67 @@
+site_name: PSFZernet
+site_url: https://psfzernet.dispers.in2p3.fr
+site_description: Homepage of the PSFZernet project developped in the ANR DISPERS program
+site_author: Julien Zoubian
+site_dir: public
+use_directory_urls: false
+
+# Theming
+theme:
+  name: material
+  custom_dir: overrides
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      accent: blue
+      toggle:
+        icon: material/toggle-switch-off-outline
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: light green
+      toggle:
+        icon: material/toggle-switch
+        name: Switch to light mode
+  font:
+    text: Roboto
+    code: Roboto Mono
+  feature:
+    tabs: true
+  logo: 'img/ANR-logo-2021-sigle.jpg'
+#   favicon: 'img/favicon.ico'
+  icon:
+    admonition:
+      info: octicons/info-16
+
+# Content
+nav:
+  - Home: index.md
+  - Introduction: Introduction_PSFZernet.ipynb
+  - API: api.md
+  - Models: models.md
+  - License: LICENSE.md
+  - People: people.md
+  - Publications: publications.md
+  - Funding: sponsors.md
+
+# Plugins
+plugins:
+  - search
+  - mkdocstrings
+  - mkdocs-jupyter
+
+copyright: Copyright &copy; CNRS 2022 – Maintained by William Gillard and Julien Zoubian
+
+# Mkdocs material extensions
+# https://squidfunk.github.io/mkdocs-material/extensions
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:materialx.emoji.to_svg
+  - toc:
+      permalink: true

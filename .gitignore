@@ -45,3 +45,14 @@ result/
 # Build and documentation
 build/
 docs/_build/
+dist/
+psfcraft.egg-info/
+shell.nix
+commit_comments.txt
+
+# mkdocs build files
+docs/images/
+docs/index.md
+docs/LICENSE.md
+docs/*.ipynb
+public/
