@@ -77,11 +77,12 @@ class PSF_Reconstruction:
         Single version of the reconstruction, produces a normalized psf using normalized coefficients.
         """
         denormalized_coefficients = self.denormalize_coefs(coefficients)
+        if maximum_index != None:
+            denormalized_coefficients = denormalized_coefficients[:maximum_index+1]
         # Insert a 0 at the beginning of the coefficients as the normalized coefficients don't contain any piston coefficient (equal to 0).
         denormalized_coefficients = np.insert(denormalized_coefficients,0,0)
         # Set a maximum index for reconstruction
         maximum_index = maximum_index if maximum_index is not None else self.reader.max_J
-        denormalized_coefficients = denormalized_coefficients[:maximum_index+1]
         _ , oversampled_psf , sampled_psf = self.generator.simulate_single_psf(wfe_budget=denormalized_coefficients,
                                                                                source = self.reader.source,
                                                                             #    sampling_wl=self.reader.sampling_wl
