@@ -13,7 +13,7 @@ from tensorflow import keras
 from math import ceil
 
 # Environment variable pointing where the datasets and models are stored.
-global_path = "/datadec/cppm/sauniere/"
+global_path = os.environ.get('PSFZERNET_DATA_PATH')
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
@@ -45,10 +45,14 @@ def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N
         return all(matches)  # Return True if all filters match
 
     filenames = []
-    for _, _, files in os.walk(global_path):
-        for file in files:
-            if get_matches(file):
-                filenames.append(file)
+    try:
+        for _, _, files in os.walk(global_path):
+            for file in files:
+                if get_matches(file):
+                    filenames.append(file)
+    except TypeError:
+        raise TypeError("Invalid parameters global_path, please check the environment variable PSFZERNET_DATA_PATH")
+    
     if filenames == []:
         print('No files found with the given parameters')
     else:

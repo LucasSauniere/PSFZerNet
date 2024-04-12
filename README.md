@@ -12,13 +12,31 @@
 
 ## Getting Started
 
-To get started with **psfzernet**, you can install it using `pip`:
-
-
+In waiting we setup the package build of PSFZernet. You can simply clone the repository:
 ```bash
-pip install psfzernet
+git clone git@gitlab.in2p3.fr:dispers/psfzernet.git
+cd psfzernet
 ```
 
+And run the notebook in place.
+
+## PSFZerNet Data
+
+The code is using the enviromnet variable `PSFZERNET_DATA_PATH` to load or save the dataset, the models ...
+You can set it up in your `.bashrc` or `.bash_profile` file or export it in the terminal before running the code:
+
+```bash
+export PSFZERNET_DATA_PATH=/path/to/your/data
+```
+
+Or set it in python:
+
+```python
+import os
+os.environ['PSFZERNET_DATA_PATH'] = '/path/to/your/data'
+```
+
+On DISPERS computers, including the CPPM GPU platform, the data is stored in `/mnt/cppm_fs_dispers/data/`.
 
 ## Collaborate with your team
 
