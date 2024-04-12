@@ -45,3 +45,6 @@ result/
 # Build and documentation
 build/
 docs/_build/
+
+# jupyter cache file
+.ipynb_checkpoints
