@@ -48,3 +48,5 @@ docs/_build/
 
 # jupyter cache file
 .ipynb_checkpoints
+
+env/pip.list

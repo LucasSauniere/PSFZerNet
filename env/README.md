@@ -66,8 +66,15 @@ pip install conda-lock
 
 To lock the environment, run the following command:
 ```bash
-conda-lock -f psfzernet.yml -p osx-64 -p linux-64
+conda-lock -f psfzernet.yml -p linux-64 -p osx-64  -p osx-arm64
 ```
+Note: The `-p` option is used to specify the platforms to lock the environment. You can specify multiple platforms:
+- linux-64
+- osx-64
+- win-64
+- osx-arm64, for Apple Silicon, e.g. M1/M2
+- linux-aarch64, aka arm64, use for Docker on Apple Silicon
+- linux-ppc64le
 
 It will create a file `conda-lock.yml` with the locked dependencies.
 
