@@ -18,6 +18,8 @@ git clone git@gitlab.in2p3.fr:dispers/psfzernet.git
 cd psfzernet
 ```
 
+Prepare the environment see the [environnement README](./env/README.md).
+
 And run the notebook in place.
 
 ## PSFZerNet Data

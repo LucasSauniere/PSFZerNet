@@ -54,3 +54,29 @@ To create a Jupyter kernel from the environment, run the following command:
 micromamba activate /share/users/<username>/path/to/envs
 python -m ipykernel install --user --name=psfzernet
 ```
+
+## Conda-lock
+
+Conda-lock is a tool to lock the dependencies of a conda environment. It is useful to share environments on different platforms and keep it reproducible.
+
+To install conda-lock, run the following command:
+```bash
+pip install conda-lock
+```
+
+To lock the environment, run the following command:
+```bash
+conda-lock -f psfzernet.yml -p osx-64 -p linux-64
+```
+
+It will create a file `conda-lock.yml` with the locked dependencies.
+
+To create an environment from the locked file, run the following command:
+```bash
+micromamba create -f conda-lock.yml
+```
+
+You can use conda-lock to create an environment from the locked file on different platforms:
+```bash
+conda-lock install [-p {prefix}|-n {name}]
+```
