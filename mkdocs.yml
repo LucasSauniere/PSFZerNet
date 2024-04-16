@@ -38,7 +38,8 @@ theme:
 # Content
 nav:
   - Home: index.md
-  - Introduction: Introduction_PSFZerNet.ipynb
+  - PSFZerNet in Action:
+    - Introduction: Introduction_PSFZerNet.ipynb
   - API: api.md
   - Models: models.md
   - License: LICENSE.md
