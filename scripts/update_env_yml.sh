@@ -3,7 +3,7 @@
 # it will create a yml file with the system kernel and the gpu driver version
 # it will also create a conda lock file
 #
-# usage: . update_yml.sh
+# usage: . scripts/update_env_yml.sh
 #
 
 # varaiable to get system kernel
@@ -43,7 +43,7 @@ echo "- pip:" >> psfzernet.yml
 # loop over the packages listed in requirements.txt
 while read line; do
     cat pip.list | grep $line | sed 's/^/  - /' >> psfzernet.yml
-done < ../requirements.txt
+done < requirements.txt
 rm pip.list
 
 # create the conda lock file
@@ -72,3 +72,5 @@ elif [ -z "$GPU" ]; then
     conda-lock -f psfzernet.yml -p linux-64 -p osx-64 -p osx-arm64
 fi
 
+mv psfzernet*.yml ./env/
+mv conda-lock*.lock ./env/

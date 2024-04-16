@@ -17,4 +17,6 @@ dependencies:
 
 - pip:
   - pandas==2.2.2
+  - visualkeras==0.0.2
   - psfcraft @ git+ssh://git@gitlab.in2p3.fr/dispers/psfcraft.git@992a248fa4cae8f90387e2276ab21fc8f01628be
+  - visualkeras==0.0.2
