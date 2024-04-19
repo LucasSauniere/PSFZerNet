@@ -12,7 +12,7 @@ x_train, x_test, x_val, x_train_noisy, x_test_noisy, x_val_noisy, y_train, y_tes
 from psfzernet.modules.keras.models.AE_Denoiser import get_model as AE_Model
 
 model = AE_Model(
-    img_size= 32,
+    img_size= database.size_psf,
 )
 
 model.compile(optimizer='adam',

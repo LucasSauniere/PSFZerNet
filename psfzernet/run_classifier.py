@@ -12,7 +12,7 @@ x_train, x_test, x_val, y_train, y_test, y_val = train_test_validation_split(X_N
 from psfzernet.modules.keras.models.ZerNet import get_model as ZerNet_model
 
 model = ZerNet_model(
-    img_size= 32,
+    img_size= database.size_psf,
     N_orders= database.n_orders,
     n_filters_conv= 10,
     n_filters_dense= 10,

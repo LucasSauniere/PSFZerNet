@@ -23,7 +23,7 @@ for version in [1]:
                 # from psfzernet.modules.keras.models.ZerNet import get_model as ZerNet_model
 
                 # model = ZerNet_model(
-                #     img_size= 32,
+                #     img_size= database.size_psf,
                 #     N_orders= database.n_orders - database.min_J,
                 #     n_filters_conv= 10,
                 #     n_filters_dense= 10,
