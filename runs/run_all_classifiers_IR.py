@@ -8,7 +8,7 @@ for version in [1]:
     filenames = list_datasets(optics_name='NewtonianTelescope', optics_version=str(version), psf_size='', num_psfs='1e5', N_orders='', chromatism='')
     for filename in filenames :
         if 'v1_N' in filename:
-            print(filename)
+            # print(filename)
             database = PSF_Reader(filename_psfs=filename, oversampled = False, scale = 1)
             SNR = 50
             X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
