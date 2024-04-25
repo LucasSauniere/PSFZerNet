@@ -1,5 +1,5 @@
 import sys 
-sys.path.append('..')
+sys.path.append('../psfzernet')
 from psfzernet.utils import list_datasets , PSF_Reader , train_test_validation_split
 
 # filename = 'NewtonianTelescope_v1_5_N32_P1e5_J28_ChM_W200nm.hdf5'
@@ -8,20 +8,18 @@ for version in range(8):
     filenames = list_datasets(optics_name='NewtonianTelescope', optics_version="1_"+str(version), psf_size='', num_psfs='1e5', N_orders='', chromatism='')
 
     for filename in filenames :
-        
+        database = PSF_Reader(filename_psfs=filename, oversampled = False, scale = 1)
+        SNR = 50
+        X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
+
+        # x_train, x_test, x_val, y_train, y_test, y_val = train_test_validation_split(X_N, Y_abs_N,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1)
+        x_train, x_test, x_val, y_train, y_test, y_val, y_train_abs, y_test_abs, y_val_abs = train_test_validation_split(X_N, Y_N, Y_abs_N,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1)
+
+        from psfzernet.modules.keras.models.ZerNet import get_model as ZerNet_model
+
         for bool_abs in [False,True]:
-            
-            database = PSF_Reader(filename_psfs=filename, oversampled = False, scale = 1)
-            SNR = 50
-            X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
-
-            # x_train, x_test, x_val, y_train, y_test, y_val = train_test_validation_split(X_N, Y_abs_N,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1)
-            x_train, x_test, x_val, y_train, y_test, y_val, y_train_abs, y_test_abs, y_val_abs = train_test_validation_split(X_N, Y_N, Y_abs_N,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1)
-
-            from psfzernet.modules.keras.models.ZerNet import get_model as ZerNet_model
-
             model = ZerNet_model(
-                img_size= 32,
+                img_size= database.size_psf,
                 N_orders= database.n_orders - database.min_J,
                 n_filters_conv= 10,
                 n_filters_dense= 10,

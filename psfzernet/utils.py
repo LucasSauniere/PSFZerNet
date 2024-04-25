@@ -111,16 +111,29 @@ Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 2
                         80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
 Symmetrical_orders_indexes = [i-1 for i in Symmetrical_orders_indexes] 
 
-def sym_to_abs(weights,minJ=1):
+# def sym_to_abs(weights,minJ=1):
+#     """
+#     Converts even radial orders coefficients to positive when negative.
+#     """
+#     weights_abs = np.copy(weights)
+#     for i in range(weights.shape[0]):
+#         for j in range(weights.shape[1]):  
+#             if j+minJ in Symmetrical_orders_indexes : 
+#                 weights_abs[i,j] = np.abs(weights[i,j])
+#     return weights_abs
+
+def sym_to_abs(weights, minJ=1):
     """
     Converts even radial orders coefficients to positive when negative.
     """
-    weights_abs = np.copy(weights)
-    for i in range(weights.shape[0]):
-        for j in range(weights.shape[1]):  
-            if j+minJ in Symmetrical_orders_indexes : 
-                weights_abs[i,j] = np.abs(weights[i,j])
+    # Create a boolean mask for the symmetric orders
+    symmetric_mask = np.in1d(np.arange(minJ, minJ + weights.shape[1]), Symmetrical_orders_indexes)
+    
+    # Apply the mask to the weights array and take absolute values
+    weights_abs = np.where(symmetric_mask, np.abs(weights), weights)
+    
     return weights_abs
+
 
 ############################### MAIN HANDLERS ###############################
 
@@ -206,9 +219,11 @@ class PSF_Reader:
         file = h5py.File(self.filepath, 'r')
         step = int(1/self.scale) # To extract only a part of the database respecting the scale.
         if self.oversampled : 
-            psfs,weights = file['DATA']['all_psfs_oversamp'][()][::step],file['DATA']['all_weights'][()][::step]
+            psfs_dataset,weights_dataset = file['DATA']['all_psfs_oversamp'][()],file['DATA']['all_weights'][()]
         else : 
-            psfs,weights = file['DATA']['all_psfs'][()][::step],file['DATA']['all_weights'][()][::step]
+            psfs_dataset,weights_dataset = file['DATA']['all_psfs'][()],file['DATA']['all_weights'][()]
+        psfs = psfs_dataset[::step]
+        weights = weights_dataset[::step]
 
         if file.__bool__():
             file.close()
@@ -255,6 +270,7 @@ class PSF_Reader:
         weights = weights[:, 1:]  # We remove the first column which is the piston
 
         if noise is not None:
+            print(f"Adding noise with SNR = {noise} dB to the PSFs.")
             psfs_noisy = self.noisy_data(psfs, SNR=noise)
         else:
             psfs_noisy = np.zeros(psfs.shape)
@@ -293,7 +309,7 @@ class PSF_ZerNet:
         self.reader = reader   
 
         if reader.oversampled :
-            self.filename_psfs = reader.filename_psfs.replace('N'+reader.size_psf,'N'+str(reader.size_psf*2))
+            self.filename_psfs = reader.filename_psfs.replace('N'+str(reader.size_psf),'N'+str(reader.size_psf*4))
         else : 
             self.filename_psfs = reader.filename_psfs
         self.path_model = get_path_model(reader.optics_name, reader.optics_version)
