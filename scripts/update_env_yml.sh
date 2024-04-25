@@ -9,14 +9,14 @@
 # varaiable to get system kernel
 SYSTEM=$(uname -r)
 # test if gpu is available
-if [ -n "$(lspci | grep -i nvidia)" ]; then
+if [ -n "$(lspci | grep -i VGA | grep -i nvidia)" ] && [ -n "$(which nvidia-smi)" ] && [ -n "$(which nvcc)" ]; then
     # variable to get nvidia driver version
     # if multiple gpus are available, it will get the first gpu driver version
     GPU="_nv$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -n 1)"
-elif [ -n "$(lspci | grep -i amd)" ]; then
+elif [ -n "$(lspci | grep -i VGA | grep -i amd)" ] && [ -n "$(which rocm-smi)" ]; then
     # idem for amd (not tested)
     GPU="_amd$(lspci | grep -i amd | awk '{print $6}')"
-elif [ -n "$(lspci | grep -i intel)" ]; then
+elif [ -n "$(lspci | grep -i VGA | grep -i intel)" ] && [ -n "$(which oneapi-cli)" ]; then
     # idem for intel (not tested)
     GPU="_int$(lspci | grep -i intel | awk '{print $6}')"
 else
@@ -47,29 +47,30 @@ done < requirements.txt
 rm pip.list
 
 # create the conda lock file
-# if the GPU is nvidia specify the cuda version and rename the conda lock file
-if [ -n "$(lspci | grep -i nvidia)" ]; then
+# check if the varaible contains nv
+if [ -n "$(echo $GPU | grep nv)" ]; then
     # get cuda version
     CUDA=$(nvcc --version | grep "release" | awk '{print $5}' | sed 's/,//')
     conda-lock -f psfzernet.yml -p linux-64 -p osx-64 -p osx-arm64 --with-cuda $CUDA
     mv conda-lock.yml conda-lock_cuda${CUDA}.lock
 # if the GPU is amd specify the rocm version and rename the conda lock file
 # (not tested)
-elif [ -n "$(lspci | grep -i amd)" ]; then
+elif [ -n "$(echo $GPU | grep amd)" ]; then
     # get rocm version
     ROCM=$(rocm-smi --version | awk '{print $3}')
     conda-lock -f psfzernet.yml -p linux-64 -p osx-64 -p osx-arm64 --with-rocm $ROCM
     mv conda-lock.yml conda-lock_rocm${ROCM}.lock
 # if the GPU is intel specify the oneapi version and rename the conda lock file
 # (not tested)
-elif [ -n "$(lspci | grep -i intel)" ]; then
+elif [ -n "$(echo $GPU | grep int)" ]; then
     # get oneapi version
     ONEAPI=$(oneapi-cli --version | awk '{print $3}')
     conda-lock -f psfzernet.yml -p linux-64 -p osx-64 -p osx-arm64 --with-oneapi $ONEAPI
     mv conda-lock.yml conda-lock_oneapi${ONEAPI}.lock
 # if no GPU is available rename the conda lock file (test if var GPU is empty)
-elif [ -z "$GPU" ]; then
+else
     conda-lock -f psfzernet.yml -p linux-64 -p osx-64 -p osx-arm64
+    mv conda-lock.yml conda-lock.lock
 fi
 
 mv psfzernet*.yml ./env/

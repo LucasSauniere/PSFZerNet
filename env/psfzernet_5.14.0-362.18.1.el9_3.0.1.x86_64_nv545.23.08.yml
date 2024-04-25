@@ -363,6 +363,7 @@ dependencies:
   - google-pasta==0.2.0
   - munkres==1.1.4
   - pandas==2.2.2
+  - Pillow==9.5.0
   - poppy==1.1.1
   - protobuf==4.24.4
   - psfcraft @ git+ssh://git@gitlab.in2p3.fr/dispers/psfcraft.git@992a248fa4cae8f90387e2276ab21fc8f01628be
