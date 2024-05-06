@@ -1,14 +1,15 @@
+
 import sys 
 sys.path.append('../psfzernet')
 from psfzernet.utils import list_datasets , PSF_Reader , train_test_validation_split
 from psfzernet.modules.keras.models.ZerNet import get_model as ZerNet_model
 # filename = 'NewtonianTelescope_v1_5_N32_P1e5_J28_ChM_W200nm.hdf5'
 filenames = []
-for version in [1]:
+for version in [2]:
     filenames = list_datasets(optics_name='NewtonianTelescope', optics_version=str(version), psf_size='', num_psfs='1e5', N_orders='', chromatism='')
     for filename in filenames :
-        if 'v1_N' in filename:
-            # print(filename)
+        if 'v2_N' in filename:
+            print("Filename : ",filename)
             database = PSF_Reader(filename_psfs=filename, oversampled = False, scale = 1)
             SNR = 50
             X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
