@@ -1,6 +1,6 @@
 from keras.models import Model
 from keras.layers import Input, Conv2D, MaxPooling2D, AveragePooling2D, Flatten, GlobalAveragePooling2D, Dense, Dropout
-from keras.layers.merge import concatenate
+from keras.layers import concatenate
 
 def Inception_block(input_layer, f1, f2_conv1, f2_conv3, f3_conv1, f3_conv5, f4): 
   # Input: 
@@ -28,12 +28,12 @@ def Inception_block(input_layer, f1, f2_conv1, f2_conv3, f3_conv1, f3_conv5, f4)
 
   return output_layer
 
-def GoogLeNet():
+def get_model(img_size,N_orders):
   # input layer 
-  input_layer = Input(shape = (224, 224, 3))
+  input_layer = Input(shape = (img_size, img_size, 1))
 
   # convolutional layer: filters = 64, kernel_size = (7,7), strides = 2
-  X = Conv2D(filters = 64, kernel_size = (7,7), strides = 2, padding = 'valid', activation = 'relu')(input_layer)
+  X = Conv2D(filters = 64, kernel_size = (3,3), strides = 2, padding = 'valid', activation = 'relu')(input_layer)
 
   # max-pooling layer: pool_size = (3,3), strides = 2
   X = MaxPooling2D(pool_size = (3,3), strides = 2)(X)
