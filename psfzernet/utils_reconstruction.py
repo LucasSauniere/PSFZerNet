@@ -3,6 +3,7 @@ from psfcraft import psfcraft_core
 from psfcraft import utils as psfcraft_utils
 import numpy as np
 
+import multiprocessing
 
 class PSF_Reconstruction:
     """
@@ -77,25 +78,52 @@ class PSF_Reconstruction:
         Single version of the reconstruction, produces a normalized psf using normalized coefficients.
         """
         denormalized_coefficients = self.denormalize_coefs(coefficients)
+        if maximum_index != None:
+            denormalized_coefficients = denormalized_coefficients[:maximum_index+1]
         # Insert a 0 at the beginning of the coefficients as the normalized coefficients don't contain any piston coefficient (equal to 0).
         denormalized_coefficients = np.insert(denormalized_coefficients,0,0)
         # Set a maximum index for reconstruction
         maximum_index = maximum_index if maximum_index is not None else self.reader.max_J
-        denormalized_coefficients = denormalized_coefficients[:maximum_index+1]
         _ , oversampled_psf , sampled_psf = self.generator.simulate_single_psf(wfe_budget=denormalized_coefficients,
                                                                                source = self.reader.source,
                                                                             #    sampling_wl=self.reader.sampling_wl
                                                                                )
         return oversampled_psf if oversampled else sampled_psf
     
-    def reconstruct_psfs(self,coefficients,oversampled=False):
+    # def reconstruct_psfs(self,coefficients,oversampled=False,maximum_index=None):
+    #     """
+    #     Coefficients can be of shape (num_samples,N_orders)
+    #     """
+    #     psfs = np.zeros((coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
+    #     for i in range(coefficients.shape[0]):
+    #         psfs[i] = self.reconstruct_psf(coefficients[i],oversampled=oversampled,maximum_index=maximum_index)
+    #     return psfs
+
+    def reconstruct_psfs_paral(self,coefficients,oversampled=False,maximum_index=None):
         """
         Coefficients can be of shape (num_samples,N_orders)
         """
         psfs = np.zeros((coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
         for i in range(coefficients.shape[0]):
-            psfs[i] = self.reconstruct_psf(coefficients[i],oversampled=oversampled)
+            psfs[i] = self.reconstruct_psf(coefficients[i],oversampled=oversampled,maximum_index=maximum_index)
         return psfs
+    
+    # DOESNT WORK BECAUSE CANT PICKLE LOCAL OBJECT
+    # def reconstruct_psfs_all_indexes(self,psfs,coefficients,oversampled=False):
+
+    #     def compute_errors(index):
+    #         psfs_sims = [self.reconstruct_psf(coefficients=coefficients[index],
+    #                                     oversampled=False,maximum_index=i) for i in range(coefficients.shape[1])]
+    #         errors = [np.std((psf-self.denormalize_psf(psfs[index],'X'))) for psf in psfs_sims]
+    #         return errors
+
+    #     # Use multiprocessing.Pool to parallelize the processing
+    #     pool = multiprocessing.Pool(processes=multiprocessing.cpu_count())  # Use all available CPU cores
+    #     results = pool.map(compute_errors, range(coefficients.shape[1]))
+    #     pool.close()
+
+    #     # Results should be of shape : np.zeros((coefficients.shape[1],coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
+    #     return results
     
 
 
