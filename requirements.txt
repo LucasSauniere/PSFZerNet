@@ -8,6 +8,5 @@ BeautifulSoup4
 mkdocstrings
 mkdocs-jupyter
 mkdocstrings-python
-psfcraft
 visualkeras
 pillow
