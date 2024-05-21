@@ -56,3 +56,7 @@ docs/index.md
 docs/LICENSE.md
 docs/*.ipynb
 public/
+
+# jupyter cache file
+.ipynb_checkpoints
+notebooks/*.png
