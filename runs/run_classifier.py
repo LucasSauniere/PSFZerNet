@@ -1,5 +1,5 @@
 import sys 
-sys.path.append('..')
+sys.path.append('../psfzernet')
 from psfzernet.utils import list_datasets , PSF_Reader , train_test_validation_split
 
 filename = 'NewtonianTelescope_v1_5_N32_P1e5_J28_ChM_W200nm.hdf5'
@@ -12,7 +12,7 @@ x_train, x_test, x_val, y_train, y_test, y_val = train_test_validation_split(X_N
 from psfzernet.modules.keras.models.ZerNet import get_model as ZerNet_model
 
 model = ZerNet_model(
-    img_size= 32,
+    img_size= database.size_psf,
     N_orders= database.n_orders,
     n_filters_conv= 10,
     n_filters_dense= 10,

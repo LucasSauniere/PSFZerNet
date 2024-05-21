@@ -1,5 +1,5 @@
 import sys 
-sys.path.append('..')
+sys.path.append('../psfzernet')
 from psfzernet.utils import  PSF_Reader , train_test_validation_split
 
 filename = 'NewtonianTelescope_v1_N32_P1e5_J28_ChM_W600nm.hdf5'
@@ -12,7 +12,7 @@ x_train, x_test, x_val, x_train_noisy, x_test_noisy, x_val_noisy, y_train, y_tes
 from psfzernet.modules.keras.models.AE_Denoiser import get_model as AE_Model
 
 model = AE_Model(
-    img_size= 32,
+    img_size= database.size_psf,
 )
 
 model.compile(optimizer='adam',

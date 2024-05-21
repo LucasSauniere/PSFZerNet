@@ -14,8 +14,12 @@ def get_model(img_size, N_orders,n_filters_conv=10,n_filters_dense=10,final_acti
     layer_2 = Conv2D(n_filters_conv, (1, 1), padding='same', activation='relu')(input_img)
     layer_2 = Conv2D(n_filters_conv*2, (5, 5), padding='same', activation='relu')(layer_2)
 
-    layer_3 = MaxPooling2D((3, 3), strides=(1, 1), padding='same')(input_img)
-    layer_3 = Conv2D(n_filters_conv, (1, 1), padding='same', activation='relu')(layer_3)
+    # First the Convolution and then the maxpooling
+    layer_3 = Conv2D(n_filters_conv, (1, 1), padding='same', activation='relu')(input_img)
+    layer_3 = MaxPooling2D((3, 3), strides=(1, 1), padding='same')(layer_3)
+    # First the maxpooling and then the Convolution.
+    # layer_3 = MaxPooling2D((3, 3), strides=(1, 1), padding='same')(input_img)
+    # layer_3 = Conv2D(n_filters_conv, (1, 1), padding='same', activation='relu')(layer_3)
 
     mid_1 = concatenate([layer_1, layer_2, layer_3], axis=3)
 
@@ -26,8 +30,12 @@ def get_model(img_size, N_orders,n_filters_conv=10,n_filters_dense=10,final_acti
     layer_5 = Conv2D(n_filters_conv, (1, 1), padding='same', activation='relu')(mid_1)
     layer_5 = Conv2D(n_filters_conv*2, (5, 5), padding='same', activation='relu')(layer_5)
 
-    layer_6 = MaxPooling2D((3, 3), strides=(1, 1), padding='same')(mid_1)
-    layer_6 = Conv2D(n_filters_conv*2, (1, 1), padding='same', activation='relu')(layer_6)
+    # First the Convolution and then the maxpooling
+    layer_6 = Conv2D(n_filters_conv*2, (1, 1), padding='same', activation='relu')(mid_1)
+    layer_6 = MaxPooling2D((3, 3), strides=(1, 1), padding='same')(layer_6)
+    # First the maxpooling and then the Convolution.
+    # layer_6 = MaxPooling2D((3, 3), strides=(1, 1), padding='same')(mid_1)
+    # layer_6 = Conv2D(n_filters_conv*2, (1, 1), padding='same', activation='relu')(layer_6)
 
     mid_2 = concatenate([layer_4, layer_5, layer_6], axis=3)
 
