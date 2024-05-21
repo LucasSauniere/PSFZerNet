@@ -2,7 +2,8 @@
 
 pre-build:
 	cp README.md docs/index.md
-	cp env/README.md docs/env.md
+	mkdir -p docs/env
+	cp env/README.md docs/env/
 	cp LICENSE.md docs/
 	cp -r images docs/
 	cp notebooks/*.ipynb docs/
