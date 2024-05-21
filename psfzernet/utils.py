@@ -13,7 +13,11 @@ from tensorflow import keras
 from math import ceil
 
 # Environment variable pointing where the datasets and models are stored.
-global_path = os.environ.get('PSFZERNET_DATA_PATH')
+if os.environ.get('PSFZERNET_DATA_PATH') is not None:
+    global_path = os.environ.get('PSFZERNET_DATA_PATH')
+else:
+    # Default path for poor little souls who didn't set the environment variable
+    global_path = "/datadec/cppm/sauniere/"
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
