@@ -38,6 +38,7 @@ theme:
 # Content
 nav:
   - Home: index.md
+  - Installation: env.md
   - PSFZerNet in Action:
     - Introduction: Introduction_PSFZerNet.ipynb
   - API: api.md
