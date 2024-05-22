@@ -1,6 +1,6 @@
-site_name: PSFZernet
+site_name: PSFZerNet
 site_url: https://psfzernet.dispers.in2p3.fr
-site_description: Homepage of the PSFZernet project developped in the ANR DISPERS program
+site_description: Homepage of the PSFZerNet project developped in the ANR DISPERS program
 site_author: Julien Zoubian
 site_dir: public
 use_directory_urls: false
@@ -38,7 +38,9 @@ theme:
 # Content
 nav:
   - Home: index.md
-  - Introduction: Introduction_PSFZernet.ipynb
+  - Installation: env/README.md
+  - PSFZerNet in Action:
+    - Introduction: Introduction_PSFZerNet.ipynb
   - API: api.md
   - Models: models.md
   - License: LICENSE.md

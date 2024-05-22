@@ -53,6 +53,11 @@ commit_comments.txt
 # mkdocs build files
 docs/images/
 docs/index.md
+docs/env/README.md
 docs/LICENSE.md
 docs/*.ipynb
 public/
+
+# jupyter cache file
+.ipynb_checkpoints
+notebooks/*.png
