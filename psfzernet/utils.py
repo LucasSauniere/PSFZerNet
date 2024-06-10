@@ -13,7 +13,8 @@ from tensorflow import keras
 from math import ceil
 
 # Environment variable pointing where the datasets and models are stored.
-global_path = "/datadec/cppm/sauniere/"
+# global_path = "/datadec/cppm/sauniere/"
+global_path = os.environ.get('GLOBAL_PATH')
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
@@ -74,7 +75,6 @@ def list_models(dataset_name):
         for file in files:
             if file.endswith('.h5') and dataset_name.replace('.hdf5', '') in file:
                 model_filenames.append(file)
-
     return model_filenames
 
 # def list_all_models(optics_name):
@@ -85,15 +85,70 @@ def list_models(dataset_name):
 # Optical aberrations names given following the Noll indexation
 Optical_aberration_names = [ name.title() for name in [
     'piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma',
-    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism',
-    'oblique secondary astigmatism', 'vertical quadrafoil', 'oblique quadrafoil', 'horizontal secondary coma',
-    'vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 'secondary spherical',
-    'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
-    'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
-    'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
-    'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
-    'quaternary spherical'
-]]
+    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism','oblique secondary astigmatism', 
+    'vertical quadrafoil', 'oblique quadrafoil', 
+
+    'horizontal secondary coma','vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 
+    'horizontal pentafoil','vertical pentafoil',
+
+    # 'secondary spherical',
+    # 'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
+    # 'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
+    # 'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
+    # 'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
+    # 'quaternary spherical'
+]]+30*[""]
+# Optical_aberration_names = [ name.title() for name in [
+#     "Piston",
+#     # "Horizontal Tilt (Tiltx)",
+#     # "Vertical Tilt (Tilty)",
+#     "Tip","Tilt",
+#     # "Power",
+#     "Defocus",
+#     "Oblique Astigmatism","Vertical Astigmatism",
+#     "Vertical Coma","Horizontal Coma",
+#     "Vertical Trefoil","Oblique Trefoil","Primary Spherical",
+#     "Vertical Secondary Astigmatism","Oblique Secondary Astigmatism",
+#     # "Vertical Quadrafoil","Oblique Quadrafoil",
+#     "Vertical Tetrafoil","Oblique Tetrafoil",
+    
+#     "Horizontal Secondary Trefoil","Vertical Secondary Trefoil",
+#     "Vertical Tertiary"
+
+
+#     "Horizontal Secondary Coma","Vertical Secondary Coma",
+#     "Secondary Spherical","Horizontal Tetrafoil","Vertical Tetrafoil",
+#     "Horizontal Tertiary Astigmatism","Vertical Tertiary Astigmatism",
+#     "Horizontal Tertiary Coma","Vertical Tertiary Coma",
+#     "Tertiary Spherical","Horizontal Pentafoil",
+#     "Vertical Pentafoil",
+#     "Horizontal Secondary Tetrafoil","Vertical Secondary Tetrafoil",
+#     "Horizontal Tertiary Trefoil","Vertical Tertiary Trefoil",
+#     "Horizontal Quaternary Astigmatism","Vertical Quaternary Astigmatism",
+#     "Horizontal Quaternary Coma","Vertical Quaternary Coma",
+#     "Quaternary Spherical"
+# ]]+30*[""]
+
+# Optical_aberration_names = ["Piston", "Tilt X", "Tilt Y", 
+#                             "Defocus", "Astigmatism X", "Astigmatism Y", "Coma X", "Coma Y", 
+#                             "Trefoil X", "Trefoil Y", "Spherical Aberration", "Secondary Astigmatism X", "Secondary Astigmatism Y", 
+#                             "Secondary Coma X", "Secondary Coma Y", "Secondary Trefoil X", "Secondary Trefoil Y", "Secondary Spherical Aberration", 
+#                             "Tetrafoil X", "Tetrafoil Y", "Tertiary Astigmatism X", "Tertiary Astigmatism Y", "Tertiary Coma X", "Tertiary Coma Y", 
+#                             "Tertiary Trefoil X", "Tertiary Trefoil Y", "Tertiary Spherical Aberration", "Pentafoil X", "Pentafoil Y", 
+#                             "Quaternary Astigmatism X", "Quaternary Astigmatism Y", "Quaternary Coma X", "Quaternary Coma Y", "Quaternary Trefoil X", "Quaternary Trefoil Y", "Quaternary Spherical Aberration", 
+#                             "Secondary Tetrafoil X", "Secondary Tetrafoil Y", "Secondary Tertiary Astigmatism X", "Secondary Tertiary Astigmatism Y", "Secondary Tertiary Coma X", "Secondary Tertiary Coma Y", 
+#                             "Secondary Tertiary Trefoil X", "Secondary Tertiary Trefoil Y", "Secondary Quaternary Astigmatism X", "Secondary Quaternary Astigmatism Y", 
+#                             "Secondary Quaternary Coma X", "Secondary Quaternary Coma Y", 
+#                             "Secondary Quaternary Trefoil X", "Secondary Quaternary Trefoil Y", "Secondary Quaternary Spherical Aberration"]+30*[""]
+# Optical_aberration_names = ["Piston", 
+#                             # "Tip (Tilt X)", "Tilt (Tilt Y)", 
+#                             "Tip", "Tilt", 
+#                             "Defocus", "Oblique Astigmatism", "Vertical Astigmatism", "Vertical Coma", "Horizontal Coma", 
+#                             "Vertical Trefoil", "Oblique Trefoil", "Primary Spherical", "Vertical Secondary Astigmatism", "Oblique Secondary Astigmatism", 
+#                             "Vertical Quadrafoil", "Oblique Quadrafoil", 
+                            
+#                             ]+30*[""]
+
 Aberrations_abbreviations = [('Vertical','V.'),('Horizontal','H.'),('Oblique','Ob.'),
                          ('Primary','1st'),('Secondary','2nd'),('Tertiary','3rd'),('Quaternary','4th'),
                          ('Astigmatism','Astig.'),('Coma','Coma'),
@@ -162,10 +217,30 @@ def get_noisy_psfs(psfs,SNR):
 
 class PSF_Reader: 
     """
-    This class is used to read the PSFs from a file.
-    """
+    Class for reading PSFs from a file.
 
+    Attributes
+    ----------
+    filename_psfs : str
+        Name of the file containing PSFs.
+    oversampled : bool
+        Whether the PSFs are oversampled.
+    scale : float
+        Scale factor for the PSFs.
+    """
     def __init__(self, filename_psfs, oversampled = False, scale=1):
+        """
+        Initializes a PSF_Reader object.
+
+        Parameters
+        ----------
+        filename_psfs : str
+            Name of the file containing PSFs.
+        oversampled : bool, optional
+            Whether the PSFs are oversampled. Defaults to False.
+        scale : float, optional
+            Scale factor for the PSFs. Defaults to 1.
+        """
         self.filename_psfs = filename_psfs
         self.optics_name, self.optics_version = get_opticsname_version(filename_psfs)
         self.filepath = os.path.join(get_path_data(self.optics_name, self.optics_version), filename_psfs)
@@ -176,30 +251,14 @@ class PSF_Reader:
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
 
-        # # Replaced with load_metadata method 
-        # file = h5py.File(self.filepath, 'r')
-
-        # self.size_psf = file['METADATA']['size_psf'][()]
-        # self.min_J = 1
-        # self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
-        # self.n_psfs = file['METADATA']['n_psfs'][()]
-        # self.max_J = file['METADATA']['max_J'][()]
-        # self.wfe_budget = file['METADATA']['wfe_budget'][()]
-        # self.chromatism = file['METADATA']['chromatism'][()]
-
-        # if self.chromatism == 'poly':
-        #     self.sampling_wl = file['METADATA']['sampling_wl'][()]
-        # else:
-        #     self.source = file['METADATA']['wavelength'][()]
-
-        # self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
-
-        # if file.__bool__():
-        #     file.close()
-
         self.load_metadata()
+        # Previous self.load_metadata puts some mess in optics_name and optics_version, so resave it.
+        self.optics_name, self.optics_version = get_opticsname_version(filename_psfs)
 
     def load_metadata(self):
+        """
+        Loads metadata from the file.
+        """
         self.min_J = 1
         with h5py.File(self.filepath, 'r') as file:
             metadata_group = file['METADATA']
@@ -211,6 +270,14 @@ class PSF_Reader:
                 self.source = metadata_group['wavelength'][()]
 
     def get_psfs_weights(self):
+        """
+        Retrieves PSFs and weights from the file.
+
+        Returns
+        -------
+        tuple
+            Tuple containing PSFs and weights.
+        """
         print('Retrieving the psfs and weights.')
         file = h5py.File(self.filepath, 'r')
         step = int(1/self.scale) # To extract only a part of the database respecting the scale.
@@ -226,16 +293,31 @@ class PSF_Reader:
         return psfs,weights
 
     def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
-        '''
-        Normalize the data with different methods and returns normalized_psfs,normalized_weights.
+        """
+        Normalize the data with different methods and return normalized PSFs and weights.
         By default it is min-max normalization for psfs and max for weights.
-        type = 'none', 'max' , 'min_max' , 'mean' , 'z_score' 
-            - None: This method does not normalize the data.
-            - Max normalization: This method scales the data so that it has a maximum of one.
-            - Min-Max normalization: This method scales the data so that it falls within a range of [0,1].
-            - Mean normalization: This method scales the data so that it has a mean of zero.
-            - Z-Score normalization: This method scales the data so that it has a mean of zero and a standard deviation of one.
-        '''
+        The normalization is saved in a dictionary for later use.
+
+        Parameters
+        ----------
+        X : numpy.ndarray
+            Original PSFs.
+        X_noisy : numpy.ndarray
+            Noisy PSFs.
+        Y : numpy.ndarray
+            Original weights.
+        Y_abs : numpy.ndarray
+            Absolute weights.
+        norm_psf : str, optional
+            Normalization method for PSFs. Defaults to 'min_max'.
+        norm_weights : str, optional
+            Normalization method for weights. Defaults to 'max'.
+
+        Returns
+        -------
+        list
+            List containing normalized PSFs and weights.
+        """
         self.norm_psf = norm_psf ; self.norm_weights = norm_weights
         output = [] ; self.dict_min_max_mean_std = {}
         for count,type,data,label in zip(range(4),[norm_psf,norm_psf,norm_weights,norm_weights],[X,X_noisy,Y,Y_abs],['X','X_noisy','Y','Y_abs']):
@@ -257,10 +339,19 @@ class PSF_Reader:
         return(output)
     
     def preprocess(self,noise=None):
-        '''
-        Preprocess the data by resizing the images and normalizing them.
-        noise : int, SNR value for the noisy data
-        '''
+        """
+        Preprocesses the data by resizing the images and normalizing them.
+
+        Parameters
+        ----------
+        noise : int, optional
+            SNR value for the noisy data.
+
+        Returns
+        -------
+        tuple
+            Tuple containing preprocessed PSFs and weights.
+        """
         print("\n\nBeginning preprocessing...")
         psfs, weights = self.get_psfs_weights()
         weights = weights[:, 1:]  # We remove the first column which is the piston
@@ -281,19 +372,54 @@ class PSF_Reader:
         return X_N, X_noisy_N, Y_N, Y_abs_N
 
 
-    def noisy_data(self,X,SNR = 5):
+    def noisy_data(self, X, SNR=5):
+        """
+        Adds random noise to the PSFs.
+
+        Parameters
+        ----------
+        X : numpy.ndarray
+            Array containing the PSFs.
+        SNR : float, optional
+            Signal-to-Noise Ratio (SNR) for the noisy PSFs. Defaults to 5.
+
+        Returns
+        -------
+        numpy.ndarray
+            Array containing the noisy PSFs.
+        """
         X_noisy = get_noisy_psfs(X,SNR)
         return X_noisy
     
     def get_psf(self, index):
         """
         Returns the PSF at the given index.
+
+        Parameters
+        ----------
+        index : int
+            Index of the PSF.
+
+        Returns
+        -------
+        numpy.ndarray
+            PSF at the given index.
         """
         return self.all_psfs[index]
 
     def get_weight(self, index):
         """
         Returns the weight at the given index.
+
+        Parameters
+        ----------
+        index : int
+            Index of the weight.
+
+        Returns
+        -------
+        numpy.ndarray
+            Weight at the given index.
         """
         return self.all_weights[index]
 
@@ -593,6 +719,141 @@ def display_predictions(images,estimations,transp=False,savename=None,ortho=Fals
     plt.savefig(savename+'.png',dpi=300) if savename!= None else None
     plt.show()
 
+# def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [], amplitude_hist = 0.25,err_type='rmse',savename=None):
+#         '''
+#         Plots the true vs. predicted coefficients for a given model
+#         Shape of x and y should be (n_samples, n_orders) or (n_samples,)
+#         For all orders, the colormap will be chosen depending on the Noll Index
+#         For a single order, the colormap will be chosen depending on the points density
+
+#         Inputs :
+#         - x : true coefficients
+#         - y : predicted coefficients
+#         - noll_index : Noll index of the order to plot (if None, plot all orders)
+#         - excluded_orders : list of orders to exclude from the plot
+#         - amplitude_hist : amplitude of the horizontal histogram
+#         - err_type : 'std' or 'rms' or 'rmse' or 'sem', value calculated for the error bars of the horizontal histogram (default = 'std' standard deviation, 'sem' = standard error of the mean, 'rms' = root mean square error, 'rmse' = root mean square error)
+        
+#         '''
+
+#         # ----------------  FIGURE  ------------------------
+#         fig = plt.figure(1, figsize=(5,5))
+#         import matplotlib.gridspec as gridspec 
+#         from matplotlib.colorbar import Colorbar ; import matplotlib as mpl
+#         gs = gridspec.GridSpec(2,2, height_ratios=[1,0.2], width_ratios=[1,0.07])
+#         gs.update(left=0.05, right=0.95, bottom=0.08, top=0.93, wspace=0.08, hspace=0.09)
+
+#         # x = x.T ; y = y.T # shape (n_orders, n_samples)
+#         x , y = x.T , y.T
+#         N_orders = x.shape[1]
+#         # N_orders = x.shape[0] if len(x.shape)>1 else 1
+#         # print(N_orders)
+#         multi_order = False if noll_index!=None else True
+#         if not multi_order:
+#             x , y = x[noll_index-1] , y[noll_index-1]
+#         # print(multi_order)
+#         cmap = mpl.colormaps['magma']
+
+#         ax1 = plt.subplot(gs[0,0])
+#         # ----------------  SCATTER PLOT  ------------------------
+#         if multi_order:
+#             # for i,index in enumerate([index for index in range(N_orders) if index not in excluded_orders]):
+#             for i,index in enumerate([index for index in range(N_orders)]):
+#                 ax1.scatter(x[index],y[index],
+#                     s=2,
+#                     color=cmap(np.linspace(0, 1, N_orders))[index],
+#                     alpha=0.3
+#                     )
+#             plt1 = [0]
+#         else : 
+#             plt1 = ax1.hist2d(x, y, 
+#                             # cmap = mymap, 
+#                             cmap = 'magma', 
+#                             cmin=1e-20,
+#                             # bins=int(x.shape[0]/400),
+#                             bins=50,
+#                         )
+#         ax1.plot([0, 1], [0, 1], transform=ax1.transAxes,linestyle='--',color='red')
+#         ax1.axhline(0,linestyle='--',color='k',linewidth=1)
+#         ax1.axvline(0,linestyle='--',color='k',linewidth=1)
+#         ax1.plot([0, 1], [0, 1], transform=ax1.transAxes,linestyle='--',color='red')
+#         ax1.grid(True)
+#         ax1.set_xlim([-1,1]) ; ax1.set_ylim([-1,1])
+#         ax1.set_xlabel(r' ') 
+#         ax1.set_ylabel(r'Predicted coefficients')
+#         ax1.tick_params(axis='both', which='both', length=0)
+
+#         if len(plt1) == 4: # If we have a 2D histogram
+#             mappable = plt1[3]
+#         else : 
+#             mappable = plt1 # If we have a scatter plot
+#         # ax1.set(aspect='equal')
+
+#         if multi_order:
+#             norm = mpl.colors.BoundaryNorm(range(N_orders+1), cmap.N)
+#             mappable = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
+#             labels = [1+1+i for i in range(N_orders)] # Shifted from 0 to 2 because Piston is removed
+#             ticks = np.arange(0+0.5,N_orders+0.5,1)
+
+#         # ----------------  COLOR BAR  ---------------------------
+#         ax2 = plt.subplot(gs[0,1])
+#         cb = Colorbar(ax = ax2, mappable = mappable, orientation = 'vertical', ticklocation = 'right',label="Noll Index" if multi_order else "Number of points per pixel")
+#         if multi_order:
+#             cb.set_ticks(ticks=ticks,labels=labels)
+        
+#         ax1h = plt.subplot(gs[1,0])
+#         ax1h.set_xlabel(r'True coefficients')
+
+#         def plot_std_mean_hist(ax,bin_width=0.1):
+#             # ----------------  ERROR BAR PLOT  ---------------------
+#             # bin_width = 0.05
+#             num_bins = int(2/bin_width)
+#             true_vals = x
+#             predicted_vals = y
+#             bin_edges = np.linspace(-1, 1, num_bins+1)
+#             true_bins = np.digitize(true_vals, bin_edges) # shape (n_samples,) with values between 1 and num_bins+1 to make x values match with intervals
+            
+#             # predicted_bins = np.digitize(predicted_vals, bin_edges)
+#             mean_diffs = np.array([np.mean(predicted_vals[true_bins==i] - true_vals[true_bins==i]) for i in range(1, num_bins+1)])
+#             std_diffs = np.array([np.std(predicted_vals[true_bins==i] - true_vals[true_bins==i]) for i in range(1, num_bins+1)])
+#             bin_centers = np.linspace(-1+bin_width/2, 1-bin_width/2, num_bins)
+
+#             x_rms = np.array([np.sqrt(np.mean((true_vals[true_bins==i])**2)) for i in range(1, num_bins+1)])
+#             x_rmse = np.array([np.sqrt(np.mean((predicted_vals[true_bins==i] - true_vals[true_bins==i])**2)) for i in range(1, num_bins+1)])
+#             x_sem = np.array([np.std(true_vals[true_bins==i])/np.sqrt(np.sum(true_bins==i)) for i in range(1, num_bins+1)])
+
+#             ax.errorbar(bin_centers, mean_diffs, 
+#                         # xerr=bin_width/2,
+#                         yerr=std_diffs if err_type=='std' else (x_rms if err_type=='rms' else (x_rmse if err_type=='rmse' else x_sem)), 
+#                         fmt='o', 
+#                         ecolor='red', elinewidth=2, capsize=1, 
+#                         #  barsabove=False, lolims=False, uplims=False, xlolims=False, xuplims=False, 
+#                         #  errorevery=1, capthick=None,
+#                         label='Mean & Std' if err_type=='std' else ('Mean & RMS' if err_type=='rms' else ('Mean & RMSE' if err_type=='rmse' else 'Mean & SEM')),
+#                         )                  
+        
+#             ax.axhline(0, color='k', linestyle='--')
+#             ax.fill_between(bin_centers,mean_diffs-std_diffs, mean_diffs+std_diffs,alpha=0.3,
+#                             label=u"Mean \u00B1 STD",
+#                             )
+#             # ax1t.legend(loc='upper right')
+#             ax.set_ylabel(r'Prediction error')
+#             ax.set_xlim(-1,1)
+#             # ax.set_ylim(-amplitude_hist,amplitude_hist)
+#             yabs_max = abs(max(ax.get_ylim(), key=abs))
+#             ax.set_ylim(ymin=-yabs_max, ymax=yabs_max)  
+#             ax.grid(True)
+#             ax.set_xticklabels([])
+#             ax.legend(bbox_to_anchor=(1.01, 0.95))
+
+#         plot_std_mean_hist(ax1h)
+
+#         title = 'Predicted vs. True coefficients'
+#         ax1.set_title(title+f' (N = {noll_index}, {Optical_aberration_names_short[noll_index-1]})' if not multi_order else title+' (all orders)',fontsize=14)
+        
+#         plt.savefig(savename+'.png',dpi=300) if savename!= None else None
+#         plt.show()
+
 def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [], amplitude_hist = 0.25,err_type='rmse',savename=None):
         '''
         Plots the true vs. predicted coefficients for a given model
@@ -611,17 +872,17 @@ def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [
         '''
 
         # ----------------  FIGURE  ------------------------
-        fig = plt.figure(1, figsize=(5,5))
+        fig = plt.figure(1, figsize=(15,8))
         import matplotlib.gridspec as gridspec 
         from matplotlib.colorbar import Colorbar ; import matplotlib as mpl
         gs = gridspec.GridSpec(2,2, height_ratios=[1,0.2], width_ratios=[1,0.07])
         gs.update(left=0.05, right=0.95, bottom=0.08, top=0.93, wspace=0.08, hspace=0.09)
 
-        # x = x.T ; y = y.T # shape (n_orders, n_samples)
-
         N_orders = x.shape[1]
         # N_orders = x.shape[0] if len(x.shape)>1 else 1
         # print(N_orders)
+
+        x , y = x.T , y.T
         multi_order = False if noll_index!=None else True
         if not multi_order:
             x , y = x[noll_index-1] , y[noll_index-1]
@@ -635,6 +896,7 @@ def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [
             for i,index in enumerate([index for index in range(N_orders)]):
                 ax1.scatter(x[index],y[index],
                     s=2,
+                    # s=100,
                     color=cmap(np.linspace(0, 1, N_orders))[index],
                     alpha=0.3
                     )
@@ -681,7 +943,7 @@ def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [
         def plot_std_mean_hist(ax,bin_width=0.1):
             # ----------------  ERROR BAR PLOT  ---------------------
             # bin_width = 0.05
-            num_bins = int(2/bin_width)
+            num_bins = int(2/bin_width)+1
             true_vals = x
             predicted_vals = y
             bin_edges = np.linspace(-1, 1, num_bins+1)
@@ -722,8 +984,10 @@ def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [
 
         plot_std_mean_hist(ax1h)
 
-        title = 'Predicted vs. True coefficients'
-        ax1.set_title(title+f' (N = {noll_index}, {Optical_aberration_names_short[noll_index-1]})' if not multi_order else title+' (all orders)',fontsize=14)
+        title = 'Comparison of true and predicted coefficients'
+        ax1.set_title(title+f' (N = {noll_index}, {Optical_aberration_names_short[noll_index-1]})' if not multi_order else title+' (all orders)',
+                    #   fontsize=14
+                      )
         
         plt.savefig(savename+'.png',dpi=300) if savename!= None else None
         plt.show()

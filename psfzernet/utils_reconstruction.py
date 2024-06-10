@@ -31,7 +31,7 @@ class PSF_Reconstruction:
         FILTER_DEFAULT = None
         SAMPLING_WL_DEFAULT = None
 
-        self.generator = generator(optics_name = OPTICS_NAME_DEFAULT,
+        gen = generator(optics_name = OPTICS_NAME_DEFAULT,
                                     optics_version = OPTICS_VERSION_DEFAULT,
                                     optics_primary_radius = OPTICS_PRIMARY_RADIUS,
                                     optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
@@ -46,6 +46,10 @@ class PSF_Reconstruction:
                                     filter = FILTER_DEFAULT, 
                                     sampling_wl = SAMPLING_WL_DEFAULT 
                                     )
+        
+        gen.optical_system_initiator()
+        self.generator = gen
+
     def normalize_coefs(self,coefficients):
         return coefficients/max(self.reader.wfe_budget)*1e9
     
@@ -79,7 +83,7 @@ class PSF_Reconstruction:
         """
         denormalized_coefficients = self.denormalize_coefs(coefficients)
         if maximum_index != None:
-            denormalized_coefficients = denormalized_coefficients[:maximum_index+1]
+            denormalized_coefficients = denormalized_coefficients[:maximum_index]
         # Insert a 0 at the beginning of the coefficients as the normalized coefficients don't contain any piston coefficient (equal to 0).
         denormalized_coefficients = np.insert(denormalized_coefficients,0,0)
         # Set a maximum index for reconstruction
@@ -153,3 +157,98 @@ def superposition_principle(psf1, psf2):
     # Compare the new PSF with the original PSFs
     pass
 
+
+# def plot_psf_reconstruction_errors(error_data):
+#     """
+#     Plots the statistics of errors between reconstructed PSF images 
+#     using predicted Zernike coefficients and the real PSF images.
+    
+#     Parameters:
+#         error_data (ndarray): Array containing error values between 
+#                             reconstructed and real PSF images.
+#     """
+#     from matplotlib import pyplot as plt 
+#     from psfzernet.utils import Optical_aberration_names_short, Symmetrical_orders_indexes
+#     plt.figure(figsize=(15,5))
+#     ax = plt.gca()
+    
+#     # Plotting median and mean errors
+#     median_error = np.median(error_data, axis=0)
+#     plt.plot(median_error, color='blue', label='Median Error')
+#     plt.fill_between(range(len(error_data[0])), np.percentile(error_data, 25, axis=0),
+#                     np.percentile(error_data, 75, axis=0), alpha=0.3, color='orange', label='Interquartile Range')
+#     plt.fill_between(range(len(error_data[0])), np.min(error_data, axis=0), np.max(error_data, axis=0), alpha=0.2, color='yellow', label='Min-Max Range')
+
+#     # Adjusting x-axis ticks and labels
+#     major_ticks = np.arange(0, len(error_data[0]), 1)
+#     ax.set_xticks(major_ticks)
+#     ax.set_xticklabels(Optical_aberration_names_short[1:error_data.shape[1]+1], rotation=60)
+
+#     # Highlighting symmetrical orders
+#     for i, line in enumerate(ax.get_xgridlines()):
+#         if i+1 in Symmetrical_orders_indexes:
+#             line.set_color('red')
+#             line.set_linewidth(2)
+#             line.set_linestyle('--')
+    
+#     # Setting y-axis to logarithmic scale and adding labels, title, legend, and grid
+#     plt.yscale('log')
+#     plt.xlabel('Optical Aberrations')
+#     plt.ylabel('Error Value')
+#     plt.title('Error Between Reconstructed and Real PSF Images')
+#     plt.legend()
+#     plt.grid(True)
+#     plt.show()
+
+def plot_psf_reconstruction_errors(error_data):
+    """
+    Plots the statistics of errors between reconstructed PSF images 
+    using predicted Zernike coefficients and the real PSF images.
+    
+    Parameters:
+        error_data (ndarray): Array containing error values between 
+                              reconstructed and real PSF images.
+    """
+    from matplotlib import pyplot as plt
+    from psfzernet.utils import Optical_aberration_names_short, Symmetrical_orders_indexes
+    plt.figure(figsize=(18,5))
+    ax = plt.gca()
+    
+    # Plotting median and mean errors
+    median_error = np.median(error_data, axis=0)
+    plt.plot(median_error, color='blue', label='Median Error')
+    plt.fill_between(range(len(error_data[0])), np.percentile(error_data, 25, axis=0),
+                     np.percentile(error_data, 75, axis=0), alpha=0.3, color='orange', label='Interquartile Range')
+    plt.fill_between(range(len(error_data[0])), np.min(error_data, axis=0), np.max(error_data, axis=0), alpha=0.2, color='yellow', label='Min-Max Range')
+    
+
+    # Adjusting x-axis ticks and labels
+    major_ticks = np.arange(0, len(error_data[0]), 1)
+    ax.set_xticks(major_ticks)
+    ax.set_xticklabels(Optical_aberration_names_short[1:error_data.shape[1]+1], rotation=60)
+    idx = [Optical_aberration_names_short.index(name)+1 for name in Optical_aberration_names_short[1:error_data.shape[1]+1]]
+
+    # Highlighting symmetrical orders
+    for i, line in enumerate(ax.get_xgridlines()):
+        if i+1 in Symmetrical_orders_indexes:
+            line.set_color('red')
+            line.set_linewidth(2)
+            line.set_linestyle('--')
+    
+    # Setting y-axis to logarithmic scale and adding labels, title, legend, and grid
+    plt.yscale('log')
+    plt.xlabel('Optical aberrations')
+    plt.ylabel('Error Value (log scale)')
+    # plt.title('Error Between Reconstructed and Real PSF Images')
+    plt.legend()
+    plt.grid(True)
+    ax2 = ax.twiny()
+    ax2.set_xticks(major_ticks)
+    ax2.set_xticklabels([str(e) if e!=0 else "" for e in idx], rotation=60)
+    # ax2.set_xlabel(r"Max Noll index $N_{orders}$") 
+    ax2.set_xlabel(r"Max Noll index $j_{max}$") 
+    ax.set_xlim(0,19)
+    ax2.set_xlim(ax.get_xlim())
+    # plt.title('Reconstruction error of PSF for cumulative order consideration')
+    plt.title('')
+    plt.show()
