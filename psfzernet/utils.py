@@ -581,7 +581,7 @@ def diff_plot_psf_2(psf1,psf2,titles=['PSF 1','PSF 2']):
         fig.colorbar(im,ax=ax,fraction=0.046, pad=0.04)
     return fig,axes
 
-def plot_learning_rate(history,savename=None):
+def plot_learning_rate(history,logscale=True,savename=None):
     '''
     Plots the learning rate along the epochs.
     Takes as input the history of the training. ex : history = model.fit(...)
@@ -589,7 +589,8 @@ def plot_learning_rate(history,savename=None):
     from matplotlib import cm
     fig = plt.figure(figsize=(10,5))
     host = fig.add_subplot(111) # host is the main axis
-    host.set_yscale('log')
+    if logscale:
+        host.set_yscale('log')
     par = host.twinx()
     all_keys = list(history.history.keys())
     all_keys_acc , all_keys_loss = [key for key in all_keys if 'acc' in key] , [key for key in all_keys if 'loss' in key]
@@ -872,7 +873,7 @@ def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [
         '''
 
         # ----------------  FIGURE  ------------------------
-        fig = plt.figure(1, figsize=(15,8))
+        fig = plt.figure(1, figsize=(18,4))
         import matplotlib.gridspec as gridspec 
         from matplotlib.colorbar import Colorbar ; import matplotlib as mpl
         gs = gridspec.GridSpec(2,2, height_ratios=[1,0.2], width_ratios=[1,0.07])
@@ -984,10 +985,10 @@ def display_predictions_single(x=None,y=None,noll_index=None,excluded_orders = [
 
         plot_std_mean_hist(ax1h)
 
-        title = 'Comparison of true and predicted coefficients'
-        ax1.set_title(title+f' (N = {noll_index}, {Optical_aberration_names_short[noll_index-1]})' if not multi_order else title+' (all orders)',
-                    #   fontsize=14
-                      )
-        
+        # title = 'Comparison of true and predicted coefficients'
+        # ax1.set_title(title+f' (N = {noll_index}, {Optical_aberration_names_short[noll_index-1]})' if not multi_order else title+' (all orders)',
+        #             #   fontsize=14
+        #               )
+        plt.subplots_adjust(wspace=0.2,hspace=0.4)
         plt.savefig(savename+'.png',dpi=300) if savename!= None else None
         plt.show()

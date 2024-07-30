@@ -1,13 +1,19 @@
 # Python
+notebooks/.ipynb_checkpoints/
 __pycache__/
 __pycache__/*
+psfzernet/__pycache__/
 .venv/
+env/
 *.pyc
 *.pyo
 *.pyd
 *.pyz
 *.pyw
 *.pyc
+
+# Data 
+data/
 
 # Compiled source
 *.com

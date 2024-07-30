@@ -41,6 +41,7 @@ def get_model(img_size, N_orders,n_filters_conv=10,n_filters_dense=10,final_acti
 
     flat_1 = Flatten()(mid_2)
     
+    # First dense layer of size : 
     dense = Dense(10*n_filters_dense, activation='relu')(flat_1)
     dense = Dense(5*n_filters_dense, activation='relu')(dense)
     # dense = Dense(n_filters_dense, activation='relu')(dense)
