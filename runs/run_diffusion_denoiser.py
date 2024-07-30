@@ -59,8 +59,7 @@ noisy_batch_cosine = q_sample(constants_dict, batch_image, batch_t, noise=None)
 ############################################################################################################################
 
 # Model and training setup
-from psfzernet.modules.pytorch.models.Unet_fidle import Unet,NestedUnet,MultiScaleAttentionUNet,MSUNet
-# from psfzernet.modules.pytorch.models.UnetPP_GPT import UnetPlusPlus as Unet
+from psfzernet.modules.pytorch.models.Diffusion_Unets import Unet,NestedUnet,MultiScaleAttentionUNet,MSUNet
 # model = Unet(dim=image_size, init_dim=None, out_dim=None, dim_mults=(1, 2, 4), channels=channels, with_time_emb=True, convnext_mult=2)
 model = Unet(dim=image_size, init_dim=None, out_dim=None, dim_mults=(1, 2, 4, 8, 16), channels=channels, with_time_emb=True, convnext_mult=2)
 # model = NestedUnet(dim=image_size, init_dim=None, out_dim=None, dim_mults=(1, 2, 4), channels=channels, with_time_emb=True, convnext_mult=2)

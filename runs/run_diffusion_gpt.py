@@ -44,7 +44,7 @@ def get_constants(T, schedule):
     return get_alph_bet(T, cosine_beta_schedule if schedule == 'cosine' else linear_beta_schedule)
 
 def initialize_model(image_size, channels):
-    from psfzernet.modules.pytorch.models.Unet_fidle import Unet
+    from psfzernet.modules.pytorch.models.Diffusion_Unets import Unet
     model = Unet(dim=image_size, init_dim=None, out_dim=None, dim_mults=(1, 2, 4, 8, 16), channels=channels, with_time_emb=True, convnext_mult=2)
     return model.to(DEVICE)
 
