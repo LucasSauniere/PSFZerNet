@@ -14,6 +14,17 @@ import sys
 import json
 import importlib.util
 
+# Mapping of import names to pip package names
+PACKAGE_MAPPING = {
+    'PIL': 'Pillow',
+    'cv2': 'opencv-python',
+    'sklearn': 'scikit-learn',
+    # Add more mappings as needed
+}
+
+# Packages to exclude
+EXCLUDED_PACKAGES = {'psfcraft', 'psfzernet', 'os'}
+
 def is_installable_package(package_name):
     # Check if it's a built-in module
     if package_name in sys.builtin_module_names:
@@ -56,8 +67,12 @@ if __name__ == "__main__":
     for file in sys.stdin.read().splitlines():
         all_imports.update(extract_imports(file))
 
-    # Filter out non-installable packages and sort
-    installable_packages = sorted(package for package in all_imports if is_installable_package(package))
+    # Filter out non-installable packages, map to correct package names, and sort
+    installable_packages = sorted(
+        PACKAGE_MAPPING.get(package, package)
+        for package in all_imports
+        if is_installable_package(package) and package not in EXCLUDED_PACKAGES
+    )
 
     for package in installable_packages:
         print(package)
