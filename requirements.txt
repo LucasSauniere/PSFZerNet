@@ -2,6 +2,7 @@ IPython
 PIL
 __future__
 argparse
+astropy
 einops
 functools
 h5py
@@ -11,6 +12,10 @@ matplotlib
 modules
 multiprocessing
 numpy
+pandas
+photutils
+playsound
+poppy
 psfcraft
 psfzernet
 pytorch_lightning
@@ -18,6 +23,8 @@ pytorch_msssim
 skimage
 sklearn
 tensorflow
+tensorflow_datasets
+timm
 torch
 torchvision
 tqdm

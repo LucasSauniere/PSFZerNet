@@ -11,12 +11,19 @@ cat << 'EOF' > extract_imports.py
 import os
 import ast
 import sys
+import json
 
 def extract_imports(file_path):
     with open(file_path, 'r') as file:
         try:
-            tree = ast.parse(file.read())
-        except SyntaxError:
+            if file_path.endswith('.ipynb'):
+                notebook = json.load(file)
+                code_cells = [cell for cell in notebook['cells'] if cell['cell_type'] == 'code']
+                code = "\n".join("".join(cell['source']) if isinstance(cell['source'], list) else cell['source'] for cell in code_cells)
+                tree = ast.parse(code)
+            else:
+                tree = ast.parse(file.read())
+        except (SyntaxError, json.JSONDecodeError):
             return set()
 
         imports = set()
@@ -43,8 +50,8 @@ if __name__ == "__main__":
         print(package)
 EOF
 
-# Find all Python files in the repository
-python_files=$(git ls-files '*.py')
+# Find all Python files and Jupyter notebooks in the repository
+python_files=$(git ls-files '*.py' '*.ipynb')
 
 # Run the Python script and generate requirements.txt
 echo "$python_files" | python3 extract_imports.py > requirements.txt
