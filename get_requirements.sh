@@ -12,6 +12,20 @@ import os
 import ast
 import sys
 import json
+import importlib.util
+
+def is_installable_package(package_name):
+    # Check if it's a built-in module
+    if package_name in sys.builtin_module_names:
+        return False
+
+    # Check if it's already installed or a standard library module
+    spec = importlib.util.find_spec(package_name)
+    if spec is None:
+        return True  # Not found, so it might be installable
+
+    # If it's found, check if it's in the standard library
+    return not spec.origin.startswith(sys.prefix)
 
 def extract_imports(file_path):
     with open(file_path, 'r') as file:
@@ -23,7 +37,8 @@ def extract_imports(file_path):
                 tree = ast.parse(code)
             else:
                 tree = ast.parse(file.read())
-        except (SyntaxError, json.JSONDecodeError):
+        except (SyntaxError, json.JSONDecodeError) as e:
+            print(f"Error parsing file: {file_path} - {e}", file=sys.stderr)
             return set()
 
         imports = set()
@@ -41,12 +56,10 @@ if __name__ == "__main__":
     for file in sys.stdin.read().splitlines():
         all_imports.update(extract_imports(file))
 
-    # Filter out standard library modules
-    std_lib = set(sys.builtin_module_names)
-    std_lib.update(['os', 'sys', 'math', 're', 'random', 'datetime', 'time', 'json', 'csv'])  # Add more as needed
-    external_packages = all_imports - std_lib
+    # Filter out non-installable packages and sort
+    installable_packages = sorted(package for package in all_imports if is_installable_package(package))
 
-    for package in sorted(external_packages):
+    for package in installable_packages:
         print(package)
 EOF
 

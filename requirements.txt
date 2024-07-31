@@ -1,16 +1,11 @@
 IPython
 PIL
-__future__
-argparse
 astropy
 einops
-functools
 h5py
-inspect
 keras
 matplotlib
 modules
-multiprocessing
 numpy
 pandas
 photutils
