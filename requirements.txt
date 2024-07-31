@@ -1,9 +1,9 @@
 einops
 modules
 photutils
-playsound
 pytorch_lightning
 pytorch_msssim
 timm
 torch
+torchsummary
 torchvision
