@@ -8,7 +8,11 @@ import h5py
 from sklearn.model_selection import train_test_split
 
 from matplotlib import pyplot as plt
-from tensorflow import keras
+try : 
+    from tensorflow import keras
+except : 
+    # Tensorflow not installed 
+    pass
 
 from math import ceil
 
