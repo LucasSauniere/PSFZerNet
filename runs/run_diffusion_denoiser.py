@@ -36,10 +36,13 @@ from psfzernet.modules.pytorch.utils import preprocess_dataset
 train_dataloader, channels, image_size, len_dataloader = preprocess_dataset(x_train, batch_size)
 val_dataloader, _ , _ , _ = preprocess_dataset(x_val, batch_size)
 
-############################################################################################################################
-#####################################################  INITIAL PARAMETERS  ########################################################
-############################################################################################################################
-
+"""
+  ___      _ _   _      _                                 _              
+ |_ _|_ _ (_) |_(_)__ _| |  _ __  __ _ _ _ __ _ _ __  ___| |_ ___ _ _ ___
+  | || ' \| |  _| / _` | | | '_ \/ _` | '_/ _` | '  \/ -_)  _/ -_) '_(_-<
+ |___|_||_|_|\__|_\__,_|_| | .__/\__,_|_| \__,_|_|_|_\___|\__\___|_| /__/
+                           |_|                                           
+"""
 # Constants and model parameters
 T = 1000  # Number of diffusion steps
 from psfzernet.modules.pytorch.utils import get_alph_bet,linear_beta_schedule,cosine_beta_schedule,q_sample
@@ -54,10 +57,13 @@ batch_t = torch.arange(batch_size)*(T//batch_size)  # get a range of timesteps f
 batch_image = next(iter(train_dataloader))
 noisy_batch_cosine = q_sample(constants_dict, batch_image, batch_t, noise=None)
 
-############################################################################################################################
-#####################################################  MODEL SELECTION  ########################################################
-############################################################################################################################
-
+"""
+  __  __         _     _           _        _   _          
+ |  \/  |___  __| |___| |  ___ ___| |___ __| |_(_)___ _ _  
+ | |\/| / _ \/ _` / -_) | (_-</ -_) / -_) _|  _| / _ \ ' \ 
+ |_|  |_\___/\__,_\___|_| /__/\___|_\___\__|\__|_\___/_||_|
+                                                           
+"""
 # Model and training setup
 from psfzernet.modules.pytorch.models.Diffusion_Unets import Unet,NestedUnet,MultiScaleAttentionUNet,MSUNet
 # model = Unet(dim=image_size, init_dim=None, out_dim=None, dim_mults=(1, 2, 4), channels=channels, with_time_emb=True, convnext_mult=2)
@@ -73,10 +79,13 @@ model = Unet(dim=image_size, init_dim=None, out_dim=None, dim_mults=(1, 2, 4, 8,
 model = model.to(DEVICE)
 model_name = model.__class__.__name__
 
-############################################################################################################################
-#####################################################  MODEL TRAIN  ########################################################
-############################################################################################################################
-
+"""
+  __  __         _     _   _            _      
+ |  \/  |___  __| |___| | | |_ _ _ __ _(_)_ _  
+ | |\/| / _ \/ _` / -_) | |  _| '_/ _` | | ' \ 
+ |_|  |_\___/\__,_\___|_|  \__|_| \__,_|_|_||_|
+                                               
+"""
 
 from psfzernet.modules.pytorch.utils import p_sample,q_sample
 @torch.no_grad()
