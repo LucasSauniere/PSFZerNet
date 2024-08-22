@@ -16,6 +16,16 @@ except :
 
 from math import ceil
 
+
+"""
+  ___                     _   _                           _                    
+ |_ _|_ __  _ __  ___ _ _| |_(_)_ _  __ _   _ __  __ _ __| |____ _ __ _ ___ ___
+  | || '  \| '_ \/ _ \ '_|  _| | ' \/ _` | | '_ \/ _` / _| / / _` / _` / -_|_-<
+ |___|_|_|_| .__/\___/_|  \__|_|_||_\__, | | .__/\__,_\__|_\_\__,_\__, \___/__/
+           |_|                      |___/  |_|                    |___/        
+"""
+
+
 # Environment variable pointing where the datasets and models are stored.
 # global_path = "/datadec/cppm/sauniere/"
 global_path = os.environ.get('GLOBAL_PATH')
