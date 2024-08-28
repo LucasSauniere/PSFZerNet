@@ -14,4 +14,3 @@ class DDPM(nn.Module):
         predicted_noise = self.forward(x, t)
         return nn.MSELoss()(predicted_noise, noise)
 
-        import torch
