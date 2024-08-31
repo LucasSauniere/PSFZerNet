@@ -1,61 +1,28 @@
-import pytorch_lightning as pl
-import torch.optim as optim
-from .models.unet import UNet
-from .models.ddpm import DDPM
-from .models.pfgm import PFGM
-from torch import nn
+import diffusers 
+import torch 
+import lightning as L
 
-class UNetModule(pl.LightningModule):
-    def __init__(self, in_channels, out_channels, lr=1e-3):
-        super(UNetModule, self).__init__()
-        self.model = UNet(in_channels, out_channels)
-        self.lr = lr
-
-    def forward(self, x):
-        return self.model(x)
+class DiffusionModel(L.LightningModule):
+    def __init__(self):
+        super().__init__()
+        self.model = diffusers.models.UNet2DModel(
+            sample_size=32,
+            in_channels=1,  # Set to 1 for monochromatic images
+            out_channels=1  # Set to 1 for monochromatic images
+        )
+        self.scheduler = diffusers.schedulers.DDPMScheduler()
 
     def training_step(self, batch, batch_idx):
-        x = batch
-        y_hat = self.forward(x)
-        loss = nn.MSELoss()(y_hat, x)  # Example loss
-        self.log('train_loss', loss)
+        images = batch["images"]
+        noise = torch.randn_like(images)
+        steps = torch.randint(self.scheduler.config.num_train_timesteps, (images.size(0),), device=self.device)
+        noisy_images = self.scheduler.add_noise(images, noise, steps)
+        residual = self.model(noisy_images, steps).sample
+        loss = torch.nn.functional.mse_loss(residual, noise)
+        self.log("train_loss", loss, prog_bar=True)
         return loss
 
     def configure_optimizers(self):
-        return optim.Adam(self.model.parameters(), lr=self.lr)
-
-class DDPMModule(pl.LightningModule):
-    def __init__(self, model, lr=1e-4):
-        super(DDPMModule, self).__init__()
-        self.model = DDPM(model)
-        self.lr = lr
-
-    def forward(self, x, t):
-        return self.model(x, t)
-
-    def training_step(self, batch, batch_idx):
-        x, t, noise = batch
-        loss = self.model.loss(x, t, noise)
-        self.log('train_loss', loss)
-        return loss
-
-    def configure_optimizers(self):
-        return optim.Adam(self.model.parameters(), lr=self.lr)
-
-class PFGMModule(pl.LightningModule):
-    def __init__(self, model, lr=1e-4):
-        super(PFGMModule, self).__init__()
-        self.model = PFGM(model)
-        self.lr = lr
-
-    def forward(self, x, t):
-        return self.model(x, t)
-
-    def training_step(self, batch, batch_idx):
-        x, t, noise = batch
-        loss = self.model.loss(x, t, noise)
-        self.log('train_loss', loss)
-        return loss
-
-    def configure_optimizers(self):
-        return optim.Adam(self.model.parameters(), lr=self.lr)
+        optimizer = torch.optim.AdamW(self.parameters(), lr=1e-4)
+        scheduler = torch.optim.lr_scheduler.StepLR(optimizer, 1, gamma=0.99)
+        return [optimizer], [scheduler]
