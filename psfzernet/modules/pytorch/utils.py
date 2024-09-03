@@ -29,10 +29,10 @@ def preprocess_dataset(dataset, batch_size, num_workers=0):
     # Define image transformations (e.g., using torchvision)
     transform = Compose([
         transforms.RandomHorizontalFlip(),  # Data augmentation
-        transforms.ToTensor(),  # Transform PIL image into tensor of value between [0,1]
+        transforms.RandomVerticalFlip(),  # Data augmentation
+        transforms.ToTensor(),  # Transform image into tensor of value between [0,1]
         transforms.Lambda(lambda t: (t * 2) - 1)  # Normalize values between [-1,1]
     ])
-
     # Define function for HF dataset transform
     def transforms_im(examples):
         examples = [transform(image) for image in examples]
@@ -50,15 +50,23 @@ def preprocess_dataset(dataset, batch_size, num_workers=0):
     return dataloader, channels, image_size, len_dataloader
 
 
-def calculate_psnr(original, reconstructed):
-    # Ensure both tensors are on the same device
-    device = original.device
-    reconstructed = reconstructed.to(device)
+# def calculate_psnr(original, reconstructed):
+#     # Ensure both tensors are on the same device
+#     device = original.device
+#     reconstructed = reconstructed.to(device)
     
-    mse = torch.mean((original - reconstructed) ** 2, dim=[1, 2, 3])
-    max_pixel = 1.0
-    psnr = 20 * torch.log10(max_pixel / torch.sqrt(mse))
-    return psnr.mean().item()
+#     mse = torch.mean((original - reconstructed) ** 2, dim=[1, 2, 3])
+#     max_pixel = 1.0
+#     psnr = 20 * torch.log10(max_pixel / torch.sqrt(mse))
+#     return psnr.mean().item()
+
+def calculate_psnr(outputs, targets):
+    # Ensure both tensors are on the same device
+    device = outputs.device
+    targets = targets.to(device)
+    mse = torch.mean((outputs - targets) ** 2)
+    psnr = 20 * torch.log10(1.0 / torch.sqrt(mse))
+    return psnr.item()
 
 """
   ___                           _      _ _  __  __         _          
@@ -77,8 +85,8 @@ def linear_beta_schedule(timesteps, beta_start = 1e-4, beta_end = 0.02):
     return torch.linspace(beta_start, beta_end, timesteps)
 
 def cosine_beta_schedule(timesteps, 
-                         s=0.008,
-                        #  s=0.002
+                        #  s=0.008,
+                         s=0.002
                          ):
     """
     cosine schedule as proposed in https://arxiv.org/abs/2102.09672
@@ -172,6 +180,29 @@ def p_sample(constants_dict, batch_xt, predicted_noise, batch_t):
     
     return predicted_image
 
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+@torch.no_grad()
+def sampling(model, shape, T, constants_dict):
+    b = shape[0]
+    # start from pure noise (for each example in the batch)
+    batch_xt = torch.randn(shape, device=DEVICE)
+    
+    batch_t = torch.ones(shape[0]) * T  # create a vector with batch-size time the timestep
+    batch_t = batch_t.type(torch.int64).to(DEVICE)
+    
+    imgs = []
 
+    for t in tqdm(reversed(range(0, T)), desc='sampling loop time step', total=T):
+        batch_t -= 1
+        predicted_noise = model(batch_xt, batch_t)
+        
+        batch_xt = p_sample(constants_dict, batch_xt, predicted_noise, batch_t)
+        imgs.append(batch_xt.cpu())
+        
+    return imgs 
 
-
+def denoise_images(model, noisy_images, T, constants_dict):
+    model.eval()  # Set the model to evaluation mode
+    with torch.no_grad():
+        denoised_images = sampling(model, noisy_images.shape, T, constants_dict)
+    return denoised_images[-1]  # Return the final denoised images
