@@ -11,7 +11,7 @@ from torch.optim import Adam
 from torch import nn
 from psfzernet.utils import PSF_Reader, train_test_validation_split
 from psfzernet.modules.pytorch.utils import preprocess_dataset, q_sample, calculate_psnr, denoise_images, get_alph_bet, linear_beta_schedule, cosine_beta_schedule
-from psfzernet.modules.pytorch.models.Diffusion_Unets import Unet
+
 from psfzernet.modules.pytorch.trainers.trainer_v2 import Trainer
 from psfzernet.modules.pytorch.data.data_utils import list_datasets,display_datasets
 
@@ -31,7 +31,6 @@ np.random.seed(1)
  |___/\__,_|\__\__,_| |_\___/\__,_\__,_|_|_||_\__, |
                                               |___/ 
 """
-
 
 # Load data
 # display_datasets()
@@ -66,7 +65,8 @@ T = 1000 ; schedule = 'cosine'
 constants_dict = get_alph_bet(T, schedule=
                               cosine_beta_schedule if schedule == 'cosine' else linear_beta_schedule
                               )
-model = Unet(dim=image_size, channels=channels, dim_mults=(1, 2, 4,8), with_time_emb=True, convnext_mult=4
+from psfzernet.modules.pytorch.models.Diffusion_Unets import Unet
+model = Unet(dim=image_size, channels=channels, dim_mults=(1, 2, 4, 8), with_time_emb=True, convnext_mult=4
              ).to(DEVICE)
 
 epochs = 20 ; initial_learning_rate = 1e-4

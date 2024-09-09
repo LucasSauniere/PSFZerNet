@@ -49,17 +49,6 @@ def preprocess_dataset(dataset, batch_size, num_workers=0):
     print(f"channels: {channels}, image dimension: {image_size}, len_dataloader: {len_dataloader}")  
     return dataloader, channels, image_size, len_dataloader
 
-
-# def calculate_psnr(original, reconstructed):
-#     # Ensure both tensors are on the same device
-#     device = original.device
-#     reconstructed = reconstructed.to(device)
-    
-#     mse = torch.mean((original - reconstructed) ** 2, dim=[1, 2, 3])
-#     max_pixel = 1.0
-#     psnr = 20 * torch.log10(max_pixel / torch.sqrt(mse))
-#     return psnr.mean().item()
-
 def calculate_psnr(outputs, targets):
     # Ensure both tensors are on the same device
     device = outputs.device
