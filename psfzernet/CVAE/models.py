@@ -159,44 +159,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-# class CVAE(nn.Module):
-#     def __init__(self, x_dim, h_dim1, h_dim2, z_dim, c_dim):
-#         super(CVAE, self).__init__()
-        
-#         # Update the input size for the encoder (x_dim + c_dim should be 1024 + 5 = 1029)
-#         self.fc1 = nn.Linear(x_dim + c_dim, h_dim1)  # x_dim = 1024 (32x32 PSF), c_dim = 5 (Zernike coefficients)
-#         self.fc2 = nn.Linear(h_dim1, h_dim2)
-#         self.fc31 = nn.Linear(h_dim2, z_dim)
-#         self.fc32 = nn.Linear(h_dim2, z_dim)
-        
-#         # Decoder part
-#         self.fc4 = nn.Linear(z_dim + c_dim, h_dim2)  # z_dim + c_dim (latent space + condition)
-#         self.fc5 = nn.Linear(h_dim2, h_dim1)
-#         self.fc6 = nn.Linear(h_dim1, x_dim)  # Output is reshaped back to the original PSF dimension (32x32)
-
-#     def encoder(self, x, c):
-#         concat_input = torch.cat([x, c], 1)  # Concatenate PSF and condition (Zernike coefficients)
-#         h = F.relu(self.fc1(concat_input))
-#         h = F.relu(self.fc2(h))
-#         return self.fc31(h), self.fc32(h)
-    
-#     def sampling(self, mu, log_var):
-#         std = torch.exp(0.5*log_var)
-#         eps = torch.randn_like(std)
-#         return eps.mul(std).add(mu)  # Return z sample
-    
-#     def decoder(self, z, c):
-#         concat_input = torch.cat([z, c], 1)
-#         h = F.relu(self.fc4(concat_input))
-#         h = F.relu(self.fc5(h))
-#         return torch.sigmoid(self.fc6(h))  # Use torch.sigmoid instead of F.sigmoid
-    
-#     def forward(self, x, c):
-#         mu, log_var = self.encoder(x.view(-1, 1024), c)  # Flatten PSF (32x32) to 1024
-#         z = self.sampling(mu, log_var)
-#         return self.decoder(z, c), mu, log_var
-
-
 class CVAE(nn.Module):
     def __init__(self, x_dim, h_dim1, h_dim2, z_dim, c_dim, negative_coefs=True):
         super(CVAE, self).__init__()
