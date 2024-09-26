@@ -28,7 +28,7 @@ for num_branches in range(1,8):
 
         # Define optimizer
         optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-        num_epochs = 2
+        num_epochs = 30
         model = model.to(device)
 
         from psfzernet.DC_ZerNet.trainer import Trainer_DCAE
@@ -38,9 +38,9 @@ for num_branches in range(1,8):
         print("Training completed!")
 
         from psfzernet.DC_ZerNet.plot_utils import plot_metrics,Predictions
-        plot_metrics(trainer.history_dict,PLOTS_PATH = "/share/users/sauniere/DC_ZerNet/Plots/",FILENAME_PSFS=psf_reader.filename_psfs)
+        plot_metrics(trainer.history_dict,noise_level,PLOTS_PATH = "/share/users/sauniere/DC_ZerNet/Plots/",FILENAME_PSFS=psf_reader.filename_psfs)
         pred = Predictions(model, device, test_loader, noise_level, PLOTS_PATH = "/share/users/sauniere/DC_ZerNet/Plots/",FILENAME_PSFS=psf_reader.filename_psfs)
         pred.plot_all()
 
-        break
-    break
+    #     break
+    # break
