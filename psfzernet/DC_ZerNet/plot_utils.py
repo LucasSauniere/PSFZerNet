@@ -1,0 +1,165 @@
+from matplotlib import pyplot as plt
+import numpy as np
+from typing import List, Union
+
+def plot_image(images):
+    """
+    Plots a batch of images.
+    
+    Parameters:
+    - images: A tensor or NumPy array containing the images to display.
+    """
+    # Check if images is a tensor and convert to NumPy
+    if hasattr(images, 'numpy'):
+        X = images.numpy().transpose([0, 2, 3, 1])  # Change shape to (N, H, W, C)
+    else:
+        X = images.transpose([0, 2, 3, 1])  # For NumPy arrays
+
+    fig, axes = plt.subplots(1, min(8, len(X)), figsize=(20, 3), facecolor='None')
+    for i, ax in enumerate(axes.flat):
+        if i < len(X):  # Prevent out-of-bounds access
+            ax.imshow(X[i], interpolation='spline16', cmap='jet')
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+    plt.show()
+
+def plot_images(*images):    
+    """
+    Takes as input one or more batches of images and displays them.
+    
+    Parameters:
+    - *images: A variable number of image tensors or lists of tensors.
+    """
+    if len(images) == 1 and isinstance(images[0], (list, tuple)):
+        # If there's only one argument and it's a list/tuple, treat it as multiple images
+        images = images[0]  # Unpack the first argument
+    
+    for img in images:
+        plot_image(img)  # Call plot_image for each image or batch
+
+def plot_metrics(history_dict,PLOTS_PATH=None, FILENAME_PSFS=None):
+    epochs = range(1, len(history_dict['train_denoise_loss']) + 1)
+
+    plt.figure(figsize=(12, 6))
+    
+    # Plot training losses
+    plt.plot(epochs, history_dict['train_denoise_loss'], 'b', label='Training Denoise Loss')
+    plt.plot(epochs, history_dict['train_class_loss'], 'g', label='Training Class Loss')
+    plt.plot(epochs, history_dict['train_total_loss'], 'r', label='Training Total Loss')
+    
+    # Optionally, if you have test losses:
+    # plt.plot(epochs, history_dict['test_denoise_loss'], 'c', label='Test Denoise Loss')
+    # plt.plot(epochs, history_dict['test_class_loss'], 'm', label='Test Class Loss')
+    # plt.plot(epochs, history_dict['test_total_loss'], 'y', label='Test Total Loss')
+
+    # Set logarithmic scale for better visualization
+    plt.yscale('log')  # Use logarithmic scale for better visualization of convergence
+
+    # Add titles and labels
+    plt.title('Training Losses')
+    plt.xlabel('Epoch')
+    plt.ylabel('Loss')
+    plt.legend(loc="upper right")
+
+    # Add grid
+    plt.grid(True, which='both', linestyle='--', linewidth=0.5)
+    save_name = FILENAME_PSFS.replace('.hdf5','.png')
+    plt.savefig(PLOTS_PATH+'Metrics_'+save_name, dpi=300, transparent=True)
+    # Show the plot
+    plt.show()
+
+import torch
+from tqdm.auto import tqdm
+class Predictions:
+    def __init__(self, model, device, dataloader, noise_level, PLOTS_PATH=None, FILENAME_PSFS=None):
+        self.model = model ; self.device = device
+        self.dataloader = dataloader
+        self.images, self.noisy_images, self.labels, self.denoised_images, self.predicted_coeffs = self.predict()
+        self.images, self.noisy_images, self.labels, self.denoised_images, self.predicted_coeffs = self.images.cpu(), self.noisy_images.cpu(), self.labels.cpu(), self.denoised_images.cpu(), self.predicted_coeffs.cpu()
+        self.N_orders = self.labels.shape[1]
+
+        self.PLOTS_PATH = PLOTS_PATH
+        self.FILENAME_PSFS = FILENAME_PSFS
+
+        self.save_plots = (self.PLOTS_PATH!=None) and (self.FILENAME_PSFS!=None)
+        self.save_name = self.FILENAME_PSFS.replace('.hdf5','.png')
+
+    def predict(self):
+        self.model.eval()
+        with torch.no_grad():
+            # Save all predictions in tensors
+            all_images = [] ; all_noisy_images = [] ; all_labels = []
+            all_denoised_images = [] ; all_predicted_coeffs = []
+            for images_noisy, images, labels in tqdm(self.dataloader, desc="Evaluating model"):
+                images_noisy = images_noisy.to(self.device) ; images = images.to(self.device) ; labels = labels.to(self.device)
+
+                denoised_images, predicted_coeffs = self.model(images_noisy)
+
+                all_images.append(images) ; all_noisy_images.append(images_noisy) ; all_labels.append(labels)
+                all_denoised_images.append(denoised_images) ; all_predicted_coeffs.append(predicted_coeffs)
+            # Concatenate all tensors
+            all_images = torch.cat(all_images, dim=0) ; all_noisy_images = torch.cat(all_noisy_images, dim=0)
+            all_labels = torch.cat(all_labels, dim=0) 
+            all_denoised_images = torch.cat(all_denoised_images, dim=0)
+            all_predicted_coeffs = torch.cat(all_predicted_coeffs, dim=0)
+        return all_images, all_noisy_images, all_labels, all_denoised_images, all_predicted_coeffs
+
+    def plot_example_reconstruction(self, num_images=5):
+        fig, axes = plt.subplots(3, num_images, figsize=(15, 6))
+        for i in range(num_images):
+            for j,data in enumerate([self.images, self.denoised_images, self.images-self.denoised_images]):
+                # data[i] = data[i]
+                ims = axes[j, i].imshow(data[i].squeeze(), cmap='jet')
+                axes[j, i].axis('off')
+                fig.colorbar(ims, ax=axes[j, i])
+                if i==0 : 
+                    axes[j, i].set_ylabel(["Original", "Reconstructed", "Difference"][j])
+        plt.tight_layout()
+        plt.savefig(self.PLOTS_PATH+'ExRec_'+self.save_name, dpi=300, transparent=True) if self.save_plots else None
+        plt.show()
+
+    def plot_estimation(self):
+        # Visualize the predictions vs ground truth
+        plt.figure(figsize=(15, 6))
+        from matplotlib import colormaps
+        cmap = colormaps['magma'](np.linspace(0, 1, self.N_orders))
+        for index in range(self.N_orders):
+            plt.scatter(self.labels[:,index], self.predicted_coeffs[:,index], s=3, alpha=0.5, label=f"Zernike {index}",color=cmap[index])
+        # plt.scatter(all_labels.flatten(), all_preds.flatten(), alpha=0.5)
+        plt.xlabel('True Coefficients')
+        plt.ylabel('Predicted Coefficients')
+        plt.title('Predicted vs. True Zernike Coefficients')
+        plt.savefig(self.PLOTS_PATH+'Est_'+self.save_name, dpi=300, transparent=True) if self.save_plots else None
+        plt.show()
+
+    def plot_estimation_correlation(self):
+        # Compute the correlation matrix between predicted and true coefficients
+        corr_matrix = np.corrcoef(self.predicted_coeffs.T, self.labels.T)[:self.predicted_coeffs.shape[1], self.predicted_coeffs.shape[1]:]
+
+        # Plot the correlation matrix using Matplotlib
+        fig, ax = plt.subplots(figsize=(10, 8))
+        cax = ax.matshow(corr_matrix, cmap='coolwarm')
+
+        # Add color bar
+        fig.colorbar(cax)
+
+        # Set labels
+        ax.set_xticks(np.arange(self.predicted_coeffs.shape[1]))
+        ax.set_yticks(np.arange(self.predicted_coeffs.shape[1]))
+        ax.set_xlabel('True Coefficients', fontsize=12)
+        ax.set_ylabel('Predicted Coefficients', fontsize=12)
+        ax.set_title('Correlation Matrix of Predicted vs True Coefficients', pad=20, fontsize=14)
+
+        # Annotate each cell with the numeric value
+        for i in range(corr_matrix.shape[0]):
+            for j in range(corr_matrix.shape[1]):
+                ax.text(j, i, f"{corr_matrix[i, j]:.2f}", ha='center', va='center', color='black',fontsize=6)
+        plt.savefig(self.PLOTS_PATH+'EstCorr_'+self.save_name, dpi=300, transparent=True) if self.save_plots else None
+        plt.show()
+        
+
+    def plot_all(self):
+        self.plot_example_reconstruction()
+        self.plot_estimation()
+        self.plot_estimation_correlation()
