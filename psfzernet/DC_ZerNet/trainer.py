@@ -186,7 +186,7 @@ class Trainer_DCAE:
         for epoch in range(num_epochs):
             print(f"Epoch {epoch + 1}/{num_epochs}")
             train_denoise_loss, train_class_loss, train_total_loss = self.train_one_epoch()
-            print(f"Training   - Denoise Loss: {train_denoise_loss:.4f}, Class Loss: {train_class_loss:.4f}, Total Loss: {train_total_loss:.4f}")
+            print(f"Training   - Denoise Loss: {train_denoise_loss:.4e}, Class Loss: {train_class_loss:.4e}, Total Loss: {train_total_loss:.4f}")
 
             # Store losses in history dictionary
             self.history_dict['train_denoise_loss'].append(train_denoise_loss)

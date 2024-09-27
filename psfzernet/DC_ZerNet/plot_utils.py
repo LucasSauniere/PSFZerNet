@@ -38,7 +38,7 @@ def plot_images(*images):
     for img in images:
         plot_image(img)  # Call plot_image for each image or batch
 
-transparent = True
+transparent = False
 
 def plot_metrics(history_dict,noise_level,PLOTS_PATH=None, FILENAME_PSFS=None):
     epochs = range(1, len(history_dict['train_denoise_loss']) + 1)
@@ -76,7 +76,7 @@ from tqdm.auto import tqdm
 class Predictions:
     def __init__(self, model, device, dataloader, noise_level, PLOTS_PATH=None, FILENAME_PSFS=None):
         self.model = model ; self.device = device
-        self.dataloader = dataloader
+        self.dataloader = dataloader ; self.noise_level = noise_level
         self.images, self.noisy_images, self.labels, self.denoised_images, self.predicted_coeffs = self.predict()
         self.images, self.noisy_images, self.labels, self.denoised_images, self.predicted_coeffs = self.images.cpu(), self.noisy_images.cpu(), self.labels.cpu(), self.denoised_images.cpu(), self.predicted_coeffs.cpu()
         self.N_orders = self.labels.shape[1]
@@ -93,7 +93,7 @@ class Predictions:
             # Save all predictions in tensors
             all_images = [] ; all_noisy_images = [] ; all_labels = []
             all_denoised_images = [] ; all_predicted_coeffs = []
-            for images_noisy, images, labels in tqdm(self.dataloader, desc="Evaluating model"):
+            for images, images_noisy, labels in tqdm(self.dataloader, desc="Evaluating model"):
                 images_noisy = images_noisy.to(self.device) ; images = images.to(self.device) ; labels = labels.to(self.device)
 
                 denoised_images, predicted_coeffs = self.model(images_noisy)
@@ -108,17 +108,21 @@ class Predictions:
         return all_images, all_noisy_images, all_labels, all_denoised_images, all_predicted_coeffs
 
     def plot_example_reconstruction(self, num_images=5):
-        fig, axes = plt.subplots(3, num_images, figsize=(15, 6))
+        fig, axes = plt.subplots(4, num_images, figsize=(15, 8))
         for i in range(num_images):
-            for j,data in enumerate([self.images, self.denoised_images, self.images-self.denoised_images]):
+            for j,data in enumerate([self.images, self.noisy_images, self.denoised_images, self.images-self.denoised_images]):
                 # data[i] = data[i]
                 ims = axes[j, i].imshow(data[i].squeeze(), cmap='jet')
-                axes[j, i].axis('off')
                 fig.colorbar(ims, ax=axes[j, i])
                 if i==0 : 
-                    axes[j, i].set_ylabel(["Original", "Reconstructed", "Difference"][j])
+                    axes[j, i].set_ylabel(["Original", "Noisy", "Reconstructed", "Difference Clean/Recons"][j])
+                # Remove ticks, tick labels, and spines
+                axes[j, i].set_xticks([]) ; axes[j, i].set_yticks([])  # Remove x and y-axis ticks
+                axes[j, i].tick_params(labelbottom=False, labelleft=False)
+                for key, spine in axes[j, i].spines.items():
+                    spine.set_visible(False)
         plt.tight_layout()
-        plt.savefig(self.PLOTS_PATH+'ExRec_'+str(noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
+        plt.savefig(self.PLOTS_PATH+'ExRec_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
         plt.show()
 
     def plot_estimation(self):
@@ -132,7 +136,7 @@ class Predictions:
         plt.xlabel('True Coefficients')
         plt.ylabel('Predicted Coefficients')
         plt.title('Predicted vs. True Zernike Coefficients')
-        plt.savefig(self.PLOTS_PATH+'Est_'+str(noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
+        plt.savefig(self.PLOTS_PATH+'Est_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
         plt.show()
 
     def plot_estimation_correlation(self):
@@ -157,7 +161,7 @@ class Predictions:
         for i in range(corr_matrix.shape[0]):
             for j in range(corr_matrix.shape[1]):
                 ax.text(j, i, f"{corr_matrix[i, j]:.2f}", ha='center', va='center', color='black',fontsize=6)
-        plt.savefig(self.PLOTS_PATH+'EstCorr_'+str(noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
+        plt.savefig(self.PLOTS_PATH+'EstCorr_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
         plt.show()
         
 
