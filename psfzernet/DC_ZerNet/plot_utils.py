@@ -66,8 +66,9 @@ def plot_metrics(history_dict,noise_level,PLOTS_PATH=None, FILENAME_PSFS=None):
 
     # Add grid
     plt.grid(True, which='both', linestyle='--', linewidth=0.5)
-    save_name = FILENAME_PSFS.replace('.hdf5','.png')
-    plt.savefig(PLOTS_PATH+'Metrics_'+str(noise_level)+"_"+save_name, dpi=300, transparent=transparent)
+    if (PLOTS_PATH!=None) and (FILENAME_PSFS!=None):
+        save_name = FILENAME_PSFS.replace('.hdf5','.png')
+        plt.savefig(PLOTS_PATH+'Metrics_'+str(noise_level)+"_"+save_name, dpi=300, transparent=transparent)
     # Show the plot
     plt.show()
 
@@ -94,7 +95,7 @@ class Predictions:
             all_images = [] ; all_noisy_images = [] ; all_labels = []
             all_denoised_images = [] ; all_predicted_coeffs = []
             for images, images_noisy, labels in tqdm(self.dataloader, desc="Evaluating model"):
-                images_noisy = images_noisy.to(self.device) ; images = images.to(self.device) ; labels = labels.to(self.device)
+                images = images.to(self.device) ; images_noisy = images_noisy.to(self.device) ; labels = labels.to(self.device)
 
                 denoised_images, predicted_coeffs = self.model(images_noisy)
 
@@ -122,7 +123,8 @@ class Predictions:
                 for key, spine in axes[j, i].spines.items():
                     spine.set_visible(False)
         plt.tight_layout()
-        plt.savefig(self.PLOTS_PATH+'ExRec_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
+        if self.save_plots:
+            plt.savefig(self.PLOTS_PATH+'ExRec_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent)
         plt.show()
 
     def plot_estimation(self):
@@ -136,7 +138,8 @@ class Predictions:
         plt.xlabel('True Coefficients')
         plt.ylabel('Predicted Coefficients')
         plt.title('Predicted vs. True Zernike Coefficients')
-        plt.savefig(self.PLOTS_PATH+'Est_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
+        if self.save_plots:
+            plt.savefig(self.PLOTS_PATH+'Est_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) 
         plt.show()
 
     def plot_estimation_correlation(self):
@@ -161,9 +164,9 @@ class Predictions:
         for i in range(corr_matrix.shape[0]):
             for j in range(corr_matrix.shape[1]):
                 ax.text(j, i, f"{corr_matrix[i, j]:.2f}", ha='center', va='center', color='black',fontsize=6)
-        plt.savefig(self.PLOTS_PATH+'EstCorr_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) if self.save_plots else None
+        if self.save_plots:
+            plt.savefig(self.PLOTS_PATH+'EstCorr_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) 
         plt.show()
-        
 
     def plot_all(self):
         self.plot_example_reconstruction()

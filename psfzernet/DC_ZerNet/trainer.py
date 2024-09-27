@@ -186,12 +186,21 @@ class Trainer_DCAE:
         for epoch in range(num_epochs):
             print(f"Epoch {epoch + 1}/{num_epochs}")
             train_denoise_loss, train_class_loss, train_total_loss = self.train_one_epoch()
-            print(f"Training   - Denoise Loss: {train_denoise_loss:.4e}, Class Loss: {train_class_loss:.4e}, Total Loss: {train_total_loss:.4f}")
+            print(f"Training   - Denoise Loss: {train_denoise_loss:.4e}, Class Loss: {train_class_loss:.4e}, Total Loss: {train_total_loss:.4e}")
 
             # Store losses in history dictionary
             self.history_dict['train_denoise_loss'].append(train_denoise_loss)
             self.history_dict['train_class_loss'].append(train_class_loss)
             self.history_dict['train_total_loss'].append(train_total_loss)
+
+            # Actualize weights values if train_denoise_loss isn't within a certain range around train_class_loss
+            if train_denoise_loss < 0.5 * train_class_loss:
+                self.denoising_weight = 1
+                self.class_weight = 0.5
+            elif train_denoise_loss > 2 * train_class_loss:
+                self.denoising_weight = 0.5
+                self.class_weight = 1
+
 
     # def plot_metrics(self):
     #     epochs = range(1, len(self.history_dict['train_denoise_loss']) + 1)
