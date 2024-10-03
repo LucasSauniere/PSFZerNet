@@ -40,10 +40,10 @@ def plot_images(*images):
 
 transparent = False
 
-def plot_metrics(history_dict,noise_level,PLOTS_PATH=None, FILENAME_PSFS=None):
+def plot_metrics(history_dict,noise_level,PLOTS_PATH=None, FILENAME_PSFS=None,transparent=False):
     epochs = range(1, len(history_dict['train_denoise_loss']) + 1)
 
-    plt.figure(figsize=(12, 6))
+    plt.figure(figsize=(14, 5))
     
     # Plot training losses
     plt.plot(epochs, history_dict['train_denoise_loss'], 'b', label='Training Denoise Loss')
@@ -74,6 +74,8 @@ def plot_metrics(history_dict,noise_level,PLOTS_PATH=None, FILENAME_PSFS=None):
 
 import torch
 from tqdm.auto import tqdm
+from psfzernet.DC_ZerNet.utils import Optical_aberration_names_short
+
 class Predictions:
     def __init__(self, model, device, dataloader, noise_level, PLOTS_PATH=None, FILENAME_PSFS=None):
         self.model = model ; self.device = device
@@ -86,7 +88,8 @@ class Predictions:
         self.FILENAME_PSFS = FILENAME_PSFS
 
         self.save_plots = (self.PLOTS_PATH!=None) and (self.FILENAME_PSFS!=None)
-        self.save_name = self.FILENAME_PSFS.replace('.hdf5','.png')
+        if self.save_plots : 
+            self.save_name = self.FILENAME_PSFS.replace('.hdf5','.png')
 
     def predict(self):
         self.model.eval()
@@ -142,7 +145,14 @@ class Predictions:
             plt.savefig(self.PLOTS_PATH+'Est_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) 
         plt.show()
 
-    def plot_estimation_correlation(self):
+    def plot_estimation_correlation(self, groups=None, group_labels=None):
+        """
+        Plots the correlation matrix between predicted and true coefficients and adds group boundaries.
+        
+        Args:
+        - groups: A list of tuples representing the start and end indices of each group (optional).
+        - group_labels: A list of labels for each group to be displayed on the side of the heatmap (optional).
+        """
         # Compute the correlation matrix between predicted and true coefficients
         corr_matrix = np.corrcoef(self.predicted_coeffs.T, self.labels.T)[:self.predicted_coeffs.shape[1], self.predicted_coeffs.shape[1]:]
 
@@ -153,9 +163,21 @@ class Predictions:
         # Add color bar
         fig.colorbar(cax)
 
+        # Set ticks for the x-axis (bottom and top) as range(2, N_orders)
+        xticks_labels = np.arange(2, self.N_orders+2)
+        ax.set_xticks(np.arange(self.predicted_coeffs.shape[1]))  # Positions
+        ax.set_xticklabels(xticks_labels, fontsize=8)  # Bottom labels
+        ax.xaxis.set_ticks_position('bottom')  # Ensure bottom ticks are present
+
+        # Add the same x-tick labels to the top of the plot
+        ax.xaxis.set_ticks_position('both')  # Ticks both top and bottom
+        ax.tick_params(axis='x', which='both', labeltop=True)  # Enable top labels
+
+        # Set y-tick labels as Optical_aberration_names_short
+        ax.set_yticks(np.arange(self.predicted_coeffs.shape[1]))  # Positions
+        ax.set_yticklabels(Optical_aberration_names_short[1:self.N_orders+1], fontsize=8)  # Y-axis labels
+
         # Set labels
-        ax.set_xticks(np.arange(self.predicted_coeffs.shape[1]))
-        ax.set_yticks(np.arange(self.predicted_coeffs.shape[1]))
         ax.set_xlabel('True Coefficients', fontsize=12)
         ax.set_ylabel('Predicted Coefficients', fontsize=12)
         ax.set_title('Correlation Matrix of Predicted vs True Coefficients', pad=20, fontsize=14)
@@ -163,9 +185,29 @@ class Predictions:
         # Annotate each cell with the numeric value
         for i in range(corr_matrix.shape[0]):
             for j in range(corr_matrix.shape[1]):
-                ax.text(j, i, f"{corr_matrix[i, j]:.2f}", ha='center', va='center', color='black',fontsize=6)
+                ax.text(j, i, f"{corr_matrix[i, j]:.2f}", ha='center', va='center', color='black', fontsize=6)
+
+        offset = -1.5
+        # Draw lines between groups if 'groups' argument is provided
+        if groups is not None:
+            for group in groups:
+                start, end = group[0], group[-1]
+                start, end = start +offset , end +offset 
+                # Draw horizontal and vertical lines to separate groups
+                ax.axhline(y=start, color='black', linewidth=1)  # Horizontal line
+                ax.axvline(x=start, color='black', linewidth=1)  # Vertical line
+
+        # Draw lines for defocus, 
+        for index_n in [4,11,22]:
+            start, end = index_n +offset , index_n +offset +1
+            # Draw horizontal and vertical lines to separate groups
+            ax.axhline(y=start, color='red', linewidth=1,linestyle="--")  # Horizontal line
+            ax.axvline(x=start, color='red', linewidth=1,linestyle="--")  # Vertical line
+
+        # Save the plot if required
         if self.save_plots:
-            plt.savefig(self.PLOTS_PATH+'EstCorr_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent) 
+            plt.savefig(self.PLOTS_PATH+'EstCorr_'+str(self.noise_level)+"_"+self.save_name, dpi=300, transparent=transparent)
+            
         plt.show()
 
     def plot_all(self):
