@@ -49,6 +49,7 @@ class PSF_Reader:
                                   psf_size=psf_size, num_psfs=num_psfs, N_orders=N_orders,
                                   chromatism=chromatism, wavelength=wavelength)
         self.filename_psfs = filename_psfs
+        print(f"Reading PSFs from file: {filename_psfs}")
 
         self.filepath = os.path.join(get_path_data(self.optics_name, self.optics_version), filename_psfs)
         if not os.path.isfile(self.filepath):
