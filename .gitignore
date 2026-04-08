@@ -56,6 +56,7 @@ dist/
 psfcraft.egg-info/
 shell.nix
 commit_comments.txt
+psfzernet.egg-info
 
 # mkdocs build files
 docs/images/
@@ -68,3 +69,4 @@ public/
 # jupyter cache file
 .ipynb_checkpoints
 notebooks/*.png
+

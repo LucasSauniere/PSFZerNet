@@ -1,69 +1,49 @@
 site_name: PSFZerNet
 site_url: https://psfzernet.dispers.in2p3.fr
-site_description: Homepage of the PSFZerNet project developped in the ANR DISPERS program
+site_description: PSF recognition and Zernike coefficient estimation — ANR DISPERS
 site_author: Julien Zoubian
 site_dir: public
 use_directory_urls: false
 
-# Theming
+# Theme
 theme:
-  name: material
-  custom_dir: overrides
-  language: en
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      accent: blue
-      toggle:
-        icon: material/toggle-switch-off-outline
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: teal
-      accent: light green
-      toggle:
-        icon: material/toggle-switch
-        name: Switch to light mode
-  font:
-    text: Roboto
-    code: Roboto Mono
-  feature:
-    tabs: true
-  logo: 'img/ANR-logo-2021-sigle.jpg'
-#   favicon: 'img/favicon.ico'
-  icon:
-    admonition:
-      info: octicons/info-16
+  name: readthedocs
 
-# Content
+# Navigation
 nav:
   - Home: index.md
   - Installation: env/README.md
   - PSFZerNet in Action:
     - Introduction: Introduction_PSFZerNet.ipynb
-  - API: api.md
+  - API reference: api.md
   - Models: models.md
-  - License: LICENSE.md
-  - People: people.md
   - Publications: publications.md
+  - People: people.md
   - Funding: sponsors.md
+  - License: LICENSE.md
 
 # Plugins
 plugins:
   - search
-  - mkdocstrings
-  - mkdocs-jupyter
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            docstring_style: numpy
+            show_source: true
+            show_root_heading: true
+            heading_level: 2
+  - mkdocs-jupyter:
+      execute: false
+      include_source: true
 
 copyright: Copyright &copy; CNRS 2022 – Maintained by William Gillard and Julien Zoubian
 
-# Mkdocs material extensions
-# https://squidfunk.github.io/mkdocs-material/extensions
+# Standard markdown extensions (no material dependency)
 markdown_extensions:
   - admonition
   - attr_list
-  - md_in_html
-  - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:materialx.emoji.to_svg
   - toc:
       permalink: true
+  - def_list
+  - tables
