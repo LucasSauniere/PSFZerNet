@@ -1,239 +1,311 @@
+"""Core utilities for PSFZerNet.
 
-import numpy as np 
+This module provides:
+- Dataset and model path helpers
+- PSF dataset reading and preprocessing (``PSF_Reader``)
+- Keras-based model management (``PSF_ZerNet``)
+- Data splitting, noise injection, and visualization utilities
+
+The environment variable ``PSFZERNET_DATA_PATH`` must be set to the root
+directory where PSFCraft datasets and PSFZerNet models are stored.
+"""
+
+from __future__ import annotations
 
 import os
+from math import ceil
+from typing import Optional
 
 import h5py
-
+import numpy as np
+from matplotlib import pyplot as plt
 from sklearn.model_selection import train_test_split
 
-from matplotlib import pyplot as plt
-try : 
-    from tensorflow import keras
-except : 
-    # Tensorflow not installed 
-    pass
-
-from math import ceil
+try:
+    from tensorflow import keras  # type: ignore[import-untyped]
+except ImportError:
+    keras = None  # type: ignore[assignment]
 
 
-"""
-  ___                     _   _                           _                    
- |_ _|_ __  _ __  ___ _ _| |_(_)_ _  __ _   _ __  __ _ __| |____ _ __ _ ___ ___
-  | || '  \| '_ \/ _ \ '_|  _| | ' \/ _` | | '_ \/ _` / _| / / _` / _` / -_|_-<
- |___|_|_|_| .__/\___/_|  \__|_|_||_\__, | | .__/\__,_\__|_\_\__,_\__, \___/__/
-           |_|                      |___/  |_|                    |___/        
-"""
+# Root directory for datasets and models, resolved from the environment.
+global_path: str = os.environ.get("PSFZERNET_DATA_PATH", "")
+if not global_path:
+    import warnings
+    warnings.warn(
+        "PSFZERNET_DATA_PATH is not set. "
+        "Dataset and model paths will be unavailable. "
+        "Set the environment variable before loading data.",
+        RuntimeWarning,
+        stacklevel=1,
+    )
 
 
-# Environment variable pointing where the datasets and models are stored.
-if os.environ.get('PSFZERNET_DATA_PATH') is not None:
-    global_path = os.environ.get('PSFZERNET_DATA_PATH')
-else:
-    # Default path for poor little souls who didn't set the environment variable
-    global_path = "/datadec/cppm/sauniere/"
+def get_path_data(optics_name: str, optics_version: str) -> str:
+    """Return the directory path for a PSFCraft dataset.
 
-get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
-get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
+    Parameters
+    ----------
+    optics_name:
+        Name of the optical system (e.g. ``"Newtonian"``).
+    optics_version:
+        Version string of the dataset (e.g. ``"1_0"``).
 
-def get_opticsname_version(dataset_name):
-    optics_name = dataset_name.split("_")[0]
-    subversion = 'N' in dataset_name.split("_")[3]
-    optics_version = dataset_name.split("_")[1]+'_'+dataset_name.split("_")[2] if subversion else dataset_name.split("_")[1]
-    return optics_name, optics_version[1:] # from 2nd element for version to remove the 'v'
-
-def list_datasets(optics_name='', optics_version='', psf_size='', num_psfs='', N_orders='', chromatism=''):
+    Returns
+    -------
+    str
+        Absolute path to the dataset directory.
     """
-    List all the datasets that match the given parameters. If no parameters are given, all datasets are listed.
+    return os.path.join(global_path, "PSFCraft", optics_name, "v" + optics_version)
+
+
+def get_path_model(optics_name: str, optics_version: str) -> str:
+    """Return the directory path for saved PSFZerNet models.
+
+    Parameters
+    ----------
+    optics_name:
+        Name of the optical system.
+    optics_version:
+        Version string of the model.
+
+    Returns
+    -------
+    str
+        Absolute path to the model directory.
     """
-    def get_matches(file):
-        """
-        Returns True if the given file matches the given parameters.
-        """
-        params = [optics_name, optics_version, psf_size, num_psfs, N_orders, chromatism]
-        empty_params = [True if param == '' else False for param in params] ; matches = [] ; prefixes = ['', '_v', '_N', '_P', '_J', '_Ch']
-        if all(empty_params):
-            return True  # No filters applied, so all files match
-        else:
-            for prefix, param, empty_param in zip(prefixes, params, empty_params):
-                if empty_param:
-                    matches.append(True)
-                else:
-                    matches.append(prefix + param in file)
-        return all(matches)  # Return True if all filters match
+    return os.path.join(global_path, "PSFZerNet", optics_name, "v" + optics_version)
 
-    filenames = []
-    try:
-        for _, _, files in os.walk(global_path):
-            for file in files:
-                if get_matches(file):
-                    filenames.append(file)
-    except TypeError:
-        raise TypeError("Invalid parameters global_path, please check the environment variable PSFZERNET_DATA_PATH")
-    
-    if filenames == []:
-        print('No files found with the given parameters')
-    else:
-        hdf5_files = [f for f in filenames if f.endswith('.hdf5')]
-        if hdf5_files==[]:
-            print('No hdf5 files found with the given parameters')
-        else:
-            return hdf5_files
+def get_opticsname_version(dataset_name: str) -> tuple[str, str]:
+    """Extract the optics name and version from a dataset filename.
 
+    Dataset filenames follow the convention::
 
-def list_models(dataset_name):
+        <optics>_v<major>[_<minor>][_N<size>]_P<n>_J<j>_<chromatism>.hdf5
+
+    Parameters
+    ----------
+    dataset_name:
+        Filename of the dataset (e.g.
+        ``"Newtonian_v1_0_N64_P10000_J21_mono.hdf5"``).
+
+    Returns
+    -------
+    tuple[str, str]
+        ``(optics_name, optics_version)`` where the leading ``'v'`` is
+        stripped from the version string.
     """
-    Returns the list of filenames of models available for the given optics.
+    parts = dataset_name.split("_")
+    optics_name = parts[0]
+    # The version field may include a sub-version (e.g. "v1_0") when the
+    # 4th token starts with 'N' (PSF size marker).
+    has_subversion = "N" in parts[3]
+    optics_version = parts[1] + "_" + parts[2] if has_subversion else parts[1]
+    return optics_name, optics_version[1:]  # strip leading 'v'
+
+def list_datasets(
+    optics_name: str = "",
+    optics_version: str = "",
+    psf_size: str = "",
+    num_psfs: str = "",
+    N_orders: str = "",
+    chromatism: str = "",
+) -> list[str]:
+    """List HDF5 dataset files matching the given filter parameters.
+
+    All parameters are optional. Omitting a parameter (or passing ``""``) means
+    that field is not filtered. If no parameters are given, every ``.hdf5``
+    file found under ``PSFZERNET_DATA_PATH`` is returned.
+
+    Parameters
+    ----------
+    optics_name:
+        Optical system name prefix (e.g. ``"Newtonian"``).
+    optics_version:
+        Dataset version string (e.g. ``"1_0"``).
+    psf_size:
+        PSF image size token (e.g. ``"64"``).
+    num_psfs:
+        Number of PSFs token (e.g. ``"10000"``).
+    N_orders:
+        Number of Zernike orders token (e.g. ``"21"``).
+    chromatism:
+        Chromatism type token (e.g. ``"mono"`` or ``"poly"``).
+
+    Returns
+    -------
+    list[str]
+        Sorted list of matching filenames (basenames only). Empty list if
+        none are found.
+
+    Raises
+    ------
+    RuntimeError
+        If ``PSFZERNET_DATA_PATH`` is not set.
+    """
+    if not global_path:
+        raise RuntimeError(
+            "PSFZERNET_DATA_PATH is not set. "
+            "Cannot search for datasets without a data root."
+        )
+
+    prefixes = ["", "_v", "_N", "_P", "_J", "_Ch"]
+    params = [optics_name, optics_version, psf_size, num_psfs, N_orders, chromatism]
+
+    def _matches(filename: str) -> bool:
+        """Return True if *filename* satisfies all active filters."""
+        if not any(params):  # all empty → match everything
+            return True
+        return all(
+            (prefix + param) in filename
+            for prefix, param in zip(prefixes, params)
+            if param
+        )
+
+    hdf5_files: list[str] = [
+        f
+        for _, _, files in os.walk(global_path)
+        for f in files
+        if f.endswith(".hdf5") and _matches(f)
+    ]
+    return sorted(hdf5_files)
+
+
+def list_models(dataset_name: str) -> list[str]:
+    """Return saved model filenames associated with a dataset.
+
+    Parameters
+    ----------
+    dataset_name:
+        Filename of the HDF5 dataset (e.g.
+        ``"Newtonian_v1_0_N64_P10000_J21_mono.hdf5"``).
+
+    Returns
+    -------
+    list[str]
+        Sorted list of ``.h5`` model filenames whose name contains the
+        dataset stem. Empty list if none are found.
     """
     optics_name, optics_version = get_opticsname_version(dataset_name)
     path = get_path_model(optics_name, optics_version)
-    
-    # Initialize an empty list to store found model filenames
-    model_filenames = []
+    stem = dataset_name.replace(".hdf5", "")
+    model_filenames = [
+        f
+        for _, _, files in os.walk(path)
+        for f in files
+        if f.endswith(".h5") and stem in f
+    ]
+    return sorted(model_filenames)
 
-    # Recursively search for .h5 files in the directory and its subdirectories
-    for root, dirs, files in os.walk(path):
-        for file in files:
-            if file.endswith('.h5') and dataset_name.replace('.hdf5', '') in file:
-                model_filenames.append(file)
-    return model_filenames
 
-# def list_all_models(optics_name):
-#     path = get_path_model(optics_name)
-#     return os.listdir(path)
-############################### DICTIONNARIES ###############################
+# ---------------------------------------------------------------------------
+# Optical aberration names and Noll index helpers
+# ---------------------------------------------------------------------------
 
-# Optical aberrations names given following the Noll indexation
-Optical_aberration_names = [ name.title() for name in [
+# Optical aberration names following the Noll indexation scheme.
+# The list starts at Noll index j=1 (Piston) and is padded with empty strings
+# to cover at least 50 terms. Indices beyond the named list return "".
+Optical_aberration_names: list[str] = [name.title() for name in [
     'piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma',
-    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism','oblique secondary astigmatism', 
-    'vertical quadrafoil', 'oblique quadrafoil', 
+    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism', 'oblique secondary astigmatism',
+    'vertical quadrafoil', 'oblique quadrafoil',
+    'horizontal secondary coma', 'vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil',
+    'horizontal pentafoil', 'vertical pentafoil',
+]] + 30 * [""]
 
-    'horizontal secondary coma','vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 
-    'horizontal pentafoil','vertical pentafoil',
+# Abbreviation map used to shorten long aberration names for plot labels.
+Aberrations_abbreviations: list[tuple[str, str]] = [
+    ('Vertical', 'V.'), ('Horizontal', 'H.'), ('Oblique', 'Ob.'),
+    ('Primary', '1st'), ('Secondary', '2nd'), ('Tertiary', '3rd'), ('Quaternary', '4th'),
+    ('Astigmatism', 'Astig.'), ('Coma', 'Coma'),
+    ('Trefoil', 'Trefoil'), ('Spherical', 'Sph.'), ('Quadrafoil', 'Quadrafoil'),
+]
 
-    # 'secondary spherical',
-    # 'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
-    # 'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
-    # 'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
-    # 'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
-    # 'quaternary spherical'
-]]+30*[""]
-# Optical_aberration_names = [ name.title() for name in [
-#     "Piston",
-#     # "Horizontal Tilt (Tiltx)",
-#     # "Vertical Tilt (Tilty)",
-#     "Tip","Tilt",
-#     # "Power",
-#     "Defocus",
-#     "Oblique Astigmatism","Vertical Astigmatism",
-#     "Vertical Coma","Horizontal Coma",
-#     "Vertical Trefoil","Oblique Trefoil","Primary Spherical",
-#     "Vertical Secondary Astigmatism","Oblique Secondary Astigmatism",
-#     # "Vertical Quadrafoil","Oblique Quadrafoil",
-#     "Vertical Tetrafoil","Oblique Tetrafoil",
-    
-#     "Horizontal Secondary Trefoil","Vertical Secondary Trefoil",
-#     "Vertical Tertiary"
+Optical_aberration_names_short: list[str] = list(Optical_aberration_names)
+for _old, _new in Aberrations_abbreviations:
+    Optical_aberration_names_short = [s.replace(_old, _new) for s in Optical_aberration_names_short]
 
+# Noll indices (1-based) of Zernike modes that are radially symmetric and
+# therefore exhibit a sign ambiguity in the PSF (|a_j| = |-a_j| in intensity).
+# Stored as 0-based indices for direct numpy array indexing.
+_SYMMETRICAL_NOLL_INDICES = [
+    4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28,
+    37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
+    57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92,
+    107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120,
+]
+Symmetrical_orders_indexes: list[int] = [i - 1 for i in _SYMMETRICAL_NOLL_INDICES]
 
-#     "Horizontal Secondary Coma","Vertical Secondary Coma",
-#     "Secondary Spherical","Horizontal Tetrafoil","Vertical Tetrafoil",
-#     "Horizontal Tertiary Astigmatism","Vertical Tertiary Astigmatism",
-#     "Horizontal Tertiary Coma","Vertical Tertiary Coma",
-#     "Tertiary Spherical","Horizontal Pentafoil",
-#     "Vertical Pentafoil",
-#     "Horizontal Secondary Tetrafoil","Vertical Secondary Tetrafoil",
-#     "Horizontal Tertiary Trefoil","Vertical Tertiary Trefoil",
-#     "Horizontal Quaternary Astigmatism","Vertical Quaternary Astigmatism",
-#     "Horizontal Quaternary Coma","Vertical Quaternary Coma",
-#     "Quaternary Spherical"
-# ]]+30*[""]
+def sym_to_abs(weights: np.ndarray, minJ: int = 1) -> np.ndarray:
+    """Force ambiguous Zernike coefficients to be non-negative.
 
-# Optical_aberration_names = ["Piston", "Tilt X", "Tilt Y", 
-#                             "Defocus", "Astigmatism X", "Astigmatism Y", "Coma X", "Coma Y", 
-#                             "Trefoil X", "Trefoil Y", "Spherical Aberration", "Secondary Astigmatism X", "Secondary Astigmatism Y", 
-#                             "Secondary Coma X", "Secondary Coma Y", "Secondary Trefoil X", "Secondary Trefoil Y", "Secondary Spherical Aberration", 
-#                             "Tetrafoil X", "Tetrafoil Y", "Tertiary Astigmatism X", "Tertiary Astigmatism Y", "Tertiary Coma X", "Tertiary Coma Y", 
-#                             "Tertiary Trefoil X", "Tertiary Trefoil Y", "Tertiary Spherical Aberration", "Pentafoil X", "Pentafoil Y", 
-#                             "Quaternary Astigmatism X", "Quaternary Astigmatism Y", "Quaternary Coma X", "Quaternary Coma Y", "Quaternary Trefoil X", "Quaternary Trefoil Y", "Quaternary Spherical Aberration", 
-#                             "Secondary Tetrafoil X", "Secondary Tetrafoil Y", "Secondary Tertiary Astigmatism X", "Secondary Tertiary Astigmatism Y", "Secondary Tertiary Coma X", "Secondary Tertiary Coma Y", 
-#                             "Secondary Tertiary Trefoil X", "Secondary Tertiary Trefoil Y", "Secondary Quaternary Astigmatism X", "Secondary Quaternary Astigmatism Y", 
-#                             "Secondary Quaternary Coma X", "Secondary Quaternary Coma Y", 
-#                             "Secondary Quaternary Trefoil X", "Secondary Quaternary Trefoil Y", "Secondary Quaternary Spherical Aberration"]+30*[""]
-# Optical_aberration_names = ["Piston", 
-#                             # "Tip (Tilt X)", "Tilt (Tilt Y)", 
-#                             "Tip", "Tilt", 
-#                             "Defocus", "Oblique Astigmatism", "Vertical Astigmatism", "Vertical Coma", "Horizontal Coma", 
-#                             "Vertical Trefoil", "Oblique Trefoil", "Primary Spherical", "Vertical Secondary Astigmatism", "Oblique Secondary Astigmatism", 
-#                             "Vertical Quadrafoil", "Oblique Quadrafoil", 
-                            
-#                             ]+30*[""]
+    Certain Zernike orders (those with purely radial symmetry, listed in
+    ``Symmetrical_orders_indexes``) suffer from a sign ambiguity: the PSF
+    is identical for a coefficient and its negative. This function resolves
+    the ambiguity by taking the absolute value of those coefficients.
 
-Aberrations_abbreviations = [('Vertical','V.'),('Horizontal','H.'),('Oblique','Ob.'),
-                         ('Primary','1st'),('Secondary','2nd'),('Tertiary','3rd'),('Quaternary','4th'),
-                         ('Astigmatism','Astig.'),('Coma','Coma'),
-                         ('Trefoil','Trefoil'),('Spherical','Sph.'),('Quadrafoil','Quadrafoil')]
+    Parameters
+    ----------
+    weights:
+        Array of shape ``(n_samples, n_orders)`` containing Zernike
+        coefficients.
+    minJ:
+        Noll index of the first column in *weights*. Defaults to ``1``
+        (piston already removed → ``2``).
 
-Optical_aberration_names_short = Optical_aberration_names
-for old,new in Aberrations_abbreviations:
-    Optical_aberration_names_short = [abb.replace(old,new) for abb in Optical_aberration_names_short]
-
-Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
-                        80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
-Symmetrical_orders_indexes = [i-1 for i in Symmetrical_orders_indexes] 
-
-# def sym_to_abs(weights,minJ=1):
-#     """
-#     Converts even radial orders coefficients to positive when negative.
-#     """
-#     weights_abs = np.copy(weights)
-#     for i in range(weights.shape[0]):
-#         for j in range(weights.shape[1]):  
-#             if j+minJ in Symmetrical_orders_indexes : 
-#                 weights_abs[i,j] = np.abs(weights[i,j])
-#     return weights_abs
-
-def sym_to_abs(weights, minJ=1):
+    Returns
+    -------
+    numpy.ndarray
+        Copy of *weights* with symmetric-order coefficients made positive.
     """
-    Converts even radial orders coefficients to positive when negative.
-    """
-    # Create a boolean mask for the symmetric orders
-    symmetric_mask = np.in1d(np.arange(minJ, minJ + weights.shape[1]), Symmetrical_orders_indexes)
-    
-    # Apply the mask to the weights array and take absolute values
-    weights_abs = np.where(symmetric_mask, np.abs(weights), weights)
-    
-    return weights_abs
+    noll_indices = np.arange(minJ, minJ + weights.shape[1])
+    symmetric_mask = np.isin(noll_indices, Symmetrical_orders_indexes)
+    return np.where(symmetric_mask, np.abs(weights), weights)
 
 
 ############################### MAIN HANDLERS ###############################
 
     
-def single_noise_add(img,SNR):
+def single_noise_add(img: np.ndarray, SNR: float) -> np.ndarray:
+    """Add Gaussian noise to a single image at a target SNR.
+
+    The noise standard deviation is chosen so that
+    ``SNR = ‖signal‖₂ / σ_noise``.
+
+    Parameters
+    ----------
+    img:
+        2-D PSF image array.
+    SNR:
+        Target signal-to-noise ratio (linear, not dB).
+
+    Returns
+    -------
+    numpy.ndarray
+        Noisy image with the same shape as *img*.
     """
-    Adds random noise to a single image resulting in a required SNR.
-    """
-    # Calculate the signal power
     signal_power = np.sqrt(np.sum(img**2))
-    # Calculate the noise power
-    noise_power = signal_power/SNR
-    # Generate Gaussian noise
-    noise = np.random.normal(
-        scale=noise_power, size=img.shape)
-    # Add the noise to the image
-    noisy_img = img + noise
+    noise_power = signal_power / SNR
+    noise = np.random.normal(scale=noise_power, size=img.shape)
+    return img + noise
 
-    return(noisy_img)
 
-def get_noisy_psfs(psfs,SNR):
+def get_noisy_psfs(psfs: np.ndarray, SNR: float) -> np.ndarray:
+    """Add independent Gaussian noise to every PSF in a batch.
+
+    Parameters
+    ----------
+    psfs:
+        Array of shape ``(n_samples, H, W)``.
+    SNR:
+        Target signal-to-noise ratio (linear, not dB).
+
+    Returns
+    -------
+    numpy.ndarray
+        Noisy PSF array with the same shape as *psfs*.
     """
-    Adds random noise to each image resulting in a required SNR.
-    """
-    noisy_psfs = np.zeros(psfs.shape)
-    for i in range(psfs.shape[0]):
-        noisy_psfs[i] = single_noise_add(psfs[i],SNR)
-    return(noisy_psfs)
+    return np.stack([single_noise_add(psfs[i], SNR) for i in range(psfs.shape[0])])
 
 
 class PSF_Reader: 
@@ -313,51 +385,88 @@ class PSF_Reader:
             file.close()
         return psfs,weights
 
-    def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
-        """
-        Normalize the data with different methods and return normalized PSFs and weights.
-        By default it is min-max normalization for psfs and max for weights.
-        The normalization is saved in a dictionary for later use.
+    def normalization(
+        self,
+        X: np.ndarray,
+        X_noisy: np.ndarray,
+        Y: np.ndarray,
+        Y_abs: np.ndarray,
+        norm_psf: str = "min_max",
+        norm_weights: str = "max",
+    ) -> list[np.ndarray]:
+        """Normalize PSFs and Zernike coefficient arrays.
+
+        Supported methods:
+
+        - ``'none'``: no normalization
+        - ``'max'``: divide by global maximum (PSFs) or WFE budget (weights)
+        - ``'min_max'``: rescale to ``[0, 1]``
+        - ``'mean'``: subtract mean
+        - ``'z_score'``: standardize to zero mean and unit variance
+
+        Statistics are stored in ``self.dict_min_max_mean_std`` for later
+        denormalization.
 
         Parameters
         ----------
-        X : numpy.ndarray
-            Original PSFs.
-        X_noisy : numpy.ndarray
-            Noisy PSFs.
-        Y : numpy.ndarray
-            Original weights.
-        Y_abs : numpy.ndarray
-            Absolute weights.
-        norm_psf : str, optional
-            Normalization method for PSFs. Defaults to 'min_max'.
-        norm_weights : str, optional
-            Normalization method for weights. Defaults to 'max'.
+        X:
+            Original PSF array of shape ``(n_samples, H, W)``.
+        X_noisy:
+            Noisy PSF array of the same shape as *X*.
+        Y:
+            Zernike coefficient array of shape ``(n_samples, n_orders)``.
+        Y_abs:
+            Absolute Zernike coefficient array (same shape as *Y*).
+        norm_psf:
+            Normalization method applied to PSF arrays. Defaults to
+            ``'min_max'``.
+        norm_weights:
+            Normalization method applied to weight arrays. Defaults to
+            ``'max'``.
 
         Returns
         -------
-        list
-            List containing normalized PSFs and weights.
+        list[numpy.ndarray]
+            ``[X_norm, X_noisy_norm, Y_norm, Y_abs_norm]``.
         """
-        self.norm_psf = norm_psf ; self.norm_weights = norm_weights
-        output = [] ; self.dict_min_max_mean_std = {}
-        for count,type,data,label in zip(range(4),[norm_psf,norm_psf,norm_weights,norm_weights],[X,X_noisy,Y,Y_abs],['X','X_noisy','Y','Y_abs']):
-            normalized_data = np.zeros(data.shape)
-            if type == 'none':
-                normalized_data = data
-            elif type == 'max':
-                normalized_data = data/data.max() if count == 0 else data*1e9/max(self.wfe_budget)
-            elif type == 'min_max':
-                normalized_data = (data - data.min()) / (data.max() - data.min())
-            elif type == 'mean':
-                normalized_data = data - data.mean()
-            elif type == 'z_score':
-                normalized_data = (data - data.mean()) / data.std()
-            # Create a dictionnary containing a dictionnary for each array to save min max mean and std for each array to use later to denormalize the data.
-            self.dict_min_max_mean_std[label] = {'min':data.min(),'max':data.max(),'mean':data.mean(),'std':data.std()}
-            output.append(normalized_data)
-        # self.modif_psfs, self.modif_weights = output
-        return(output)
+        self.norm_psf = norm_psf
+        self.norm_weights = norm_weights
+        self.dict_min_max_mean_std: dict[str, dict[str, float]] = {}
+        output: list[np.ndarray] = []
+
+        types = [norm_psf, norm_psf, norm_weights, norm_weights]
+        arrays = [X, X_noisy, Y, Y_abs]
+        labels = ["X", "X_noisy", "Y", "Y_abs"]
+
+        for count, norm_type, data, label in zip(range(4), types, arrays, labels):
+            if norm_type == "none":
+                normalized = data
+            elif norm_type == "max":
+                normalized = (
+                    data / data.max()
+                    if count == 0
+                    else data * 1e9 / max(self.wfe_budget)
+                )
+            elif norm_type == "min_max":
+                normalized = (data - data.min()) / (data.max() - data.min())
+            elif norm_type == "mean":
+                normalized = data - data.mean()
+            elif norm_type == "z_score":
+                normalized = (data - data.mean()) / data.std()
+            else:
+                raise ValueError(
+                    f"Unknown normalization method: '{norm_type}'. "
+                    "Choose from: 'none', 'max', 'min_max', 'mean', 'z_score'."
+                )
+            self.dict_min_max_mean_std[label] = {
+                "min": float(data.min()),
+                "max": float(data.max()),
+                "mean": float(data.mean()),
+                "std": float(data.std()),
+            }
+            output.append(normalized)
+
+        return output
     
     def preprocess(self,noise=None):
         """
@@ -515,21 +624,41 @@ class PSF_ZerNet:
   
     
 
-def train_test_validation_split(*arrays, train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1, random_state=None):
-    """
-    Split input arrays into train, test, and validation sets.
+def train_test_validation_split(
+    *arrays: np.ndarray,
+    train_ratio: float = 0.7,
+    test_ratio: float = 0.2,
+    validation_ratio: float = 0.1,
+    random_state: Optional[int] = None,
+) -> list[np.ndarray]:
+    """Split arrays into train, test, and optional validation sets.
 
-    Args:
-    - *arrays: Variable length list of arrays to split.
-    - train_ratio (float): Ratio of the dataset to include in the train split (default: 0.7).
-    - test_ratio (float): Ratio of the dataset to include in the test split (default: 0.2).
-    - validation_ratio (float): Ratio of the dataset to include in the validation split (default: 0.1).
-    - random_state (int or RandomState instance): Controls the random seed for reproducibility (default: None).
+    Parameters
+    ----------
+    *arrays:
+        One or more arrays of the same length to split consistently.
+    train_ratio:
+        Fraction of samples assigned to the training set. Defaults to
+        ``0.7``.
+    test_ratio:
+        Fraction of samples assigned to the test set. Defaults to ``0.2``.
+    validation_ratio:
+        Fraction of samples assigned to the validation set. Set to ``0``
+        to skip the validation split. Defaults to ``0.1``.
+    random_state:
+        Seed for the random number generator (for reproducibility).
 
-    Returns:
-    - train_datasets, test_datasets, validation_datasets: Tuples containing the split datasets for each input array.
+    Returns
+    -------
+    list[numpy.ndarray]
+        Interleaved list of splits: ``[train_0, test_0, val_0, train_1, ...]``
+        when ``validation_ratio > 0``, or ``[train_0, test_0, ...]`` otherwise.
+
+    Raises
+    ------
+    ValueError
+        If the three ratios do not sum to 1.
     """
-    # Ensure ratios sum up to 1
     if round(sum([train_ratio, test_ratio, validation_ratio]), 9) != 1.0:
         raise ValueError("The ratios must sum up to 1.")
     # Split each input array into train, test, and validation sets
@@ -549,17 +678,35 @@ def train_test_validation_split(*arrays, train_ratio=0.7, test_ratio=0.2, valida
     
 
 
-def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
-    '''
-    Allows to compare the PSFs, for example the original PSFs, the noisy PSFs and the denoised PSFs
-    titles : list of str is the list of titles for each dataset
-    n : int is the number of PSFs to compare per dataset
-    '''
-    list_kwargs = [X] + [e for e in kwargs]
-    if len(titles)!=len(list_kwargs) and len(titles)!=0:
-        raise ValueError('The number of titles must be equal to the number of datasets')
-    n_rows , n_cols = 1+len(kwargs) , n
-    fig,axes = plt.subplots(n_rows,n_cols,figsize=(18,2*(1+len(kwargs))))
+def imshow_comparison(
+    X: np.ndarray,
+    *extra: np.ndarray,
+    titles: list[str] = [],
+    n: int = 6,
+    random: bool = False,
+) -> None:
+    """Display side-by-side PSF samples from one or more arrays.
+
+    Parameters
+    ----------
+    X:
+        Primary PSF array of shape ``(n_samples, H, W)``.
+    *extra:
+        Additional PSF arrays of the same shape (e.g. noisy or denoised).
+    titles:
+        Row labels, one per array. Must match the total number of arrays
+        if provided.
+    n:
+        Number of PSF columns to display. Defaults to 6.
+    random:
+        If ``True``, sample *n* PSFs at random; otherwise take the first
+        *n*. Defaults to ``False``.
+    """
+    list_kwargs = [X] + list(extra)
+    if len(titles) != len(list_kwargs) and len(titles) != 0:
+        raise ValueError("The number of titles must equal the number of datasets.")
+    n_rows, n_cols = 1 + len(extra), n
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(18, 2 * (1 + len(extra))))
     # n_rows , n_cols = ( 1, axes.shape[1]) if len(kwargs) == 0 else (axes.shape[1] , axes.shape[0])
     
     for col in range(n_cols):
@@ -580,27 +727,63 @@ def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
     plt.show()
 
 
-def diff_plot_psf(psf1,psf2,titles=['PSF 1','PSF 2'],return_ax = False):
-    from psfcraft import display_psf
-    fig,axes = plt.subplots(1,3,figsize=(15,5))
-    for i,ax in zip(range(3),axes) :
-        title = titles[i] if i!=2 else 'Difference'
-        display_psf([psf1,psf2,psf1-psf2][i],ax=ax,title=title)
-    if return_ax:
-        return fig,axes
-    else:
-        plt.show()
+def diff_plot_psf(
+    psf1: np.ndarray,
+    psf2: np.ndarray,
+    titles: list[str] = ["PSF 1", "PSF 2"],
+    return_ax: bool = False,
+):
+    """Plot two PSFs and their pixel-wise difference using psfcraft.
 
-def diff_plot_psf_2(psf1,psf2,titles=['PSF 1','PSF 2']):
-    fig,axes = plt.subplots(1,3,figsize=(15,5))
-    data = [psf1,psf2,psf1-psf2]
+    Parameters
+    ----------
+    psf1, psf2:
+        2-D PSF arrays to compare.
+    titles:
+        Labels for the first and second PSF panels.
+    return_ax:
+        If ``True``, return ``(fig, axes)`` instead of calling
+        ``plt.show()``.
+    """
+    from psfcraft import display_psf  # type: ignore[import-untyped]
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+    for i, ax in zip(range(3), axes):
+        title = titles[i] if i != 2 else "Difference"
+        display_psf([psf1, psf2, psf1 - psf2][i], ax=ax, title=title)
+    if return_ax:
+        return fig, axes
+    plt.show()
+
+
+def diff_plot_psf_2(
+    psf1: np.ndarray,
+    psf2: np.ndarray,
+    titles: list[str] = ["PSF 1", "PSF 2"],
+):
+    """Plot two PSFs and their difference with a shared colour scale.
+
+    Parameters
+    ----------
+    psf1, psf2:
+        2-D PSF arrays to compare.
+    titles:
+        Labels for the first and second PSF panels.
+
+    Returns
+    -------
+    tuple
+        ``(fig, axes)`` matplotlib objects.
+    """
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+    data = [psf1, psf2, psf1 - psf2]
     maximum = np.max([np.max(np.abs(d)) for d in data])
-    for i,ax,d in zip(range(3),axes,data):
-        title = titles[i] if i!=2 else 'Difference'
-        im = ax.imshow(d,cmap='jet',vmax=maximum)
+    for i, ax, d in zip(range(3), axes, data):
+        title = titles[i] if i != 2 else "Difference"
+        im = ax.imshow(d, cmap="jet", vmax=maximum)
         ax.set_title(title)
-        fig.colorbar(im,ax=ax,fraction=0.046, pad=0.04)
-    return fig,axes
+        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    return fig, axes
 
 def plot_learning_rate(history,logscale=True,savename=None):
     '''

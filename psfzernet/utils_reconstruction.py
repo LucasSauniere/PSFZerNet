@@ -1,161 +1,288 @@
+"""PSF reconstruction utilities for PSFZerNet.
 
-from psfcraft import psfcraft_core 
-from psfcraft import utils as psfcraft_utils
+This module provides :class:`PSF_Reconstruction`, which wraps a
+``psfcraft`` generator to reconstruct PSF images from predicted Zernike
+coefficients, and standalone metrics for evaluating reconstruction quality.
+
+.. note::
+    ``psfcraft`` must be installed separately. This module will raise an
+    ``ImportError`` at import time if it is missing.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
 import numpy as np
+from psfcraft import utils as psfcraft_utils  # type: ignore[import-untyped]
 
-import multiprocessing
 
 class PSF_Reconstruction:
+    """Reconstruct PSF images from Zernike coefficients using psfcraft.
+
+    .. note::
+        Requires ``psfcraft`` and assumes the :class:`~psfzernet.utils.PSF_Reader`
+        was used with the **default** normalization (``min_max`` for PSFs,
+        ``max`` for weights).
+
+    Parameters
+    ----------
+    reader:
+        A :class:`~psfzernet.utils.PSF_Reader` instance that has been
+        preprocessed (i.e. :meth:`~PSF_Reader.preprocess` was called).
     """
-    This class requires to have psfcraft module installed.
-    It works only if reader is using default normalization.
-    """
-    def __init__(self, reader):
+
+    def __init__(self, reader) -> None:  # noqa: ANN001
+        from psfcraft.utils import PSF_Generator as _Generator  # type: ignore[import-untyped]
+
         self.reader = reader
-        # func_obj = getattr(psfcraft_core, reader.optics_name)
-        from psfcraft.utils import PSF_Generator as generator
-        
-        OPTICS_NAME_DEFAULT = reader.optics_name
-        OPTICS_VERSION_DEFAULT = reader.optics_version
 
-        OPTICS_PRIMARY_RADIUS = 0.5 # Meters
-        OPTICS_SECONDARY_RADIUS = 0.1 # Meters
-
-        SIZE_PSF = reader.size_psf
-        N_PSFS = reader.n_psfs
-        WFE_BUDGET = [0.] * reader.n_orders
-
-        SOURCE_DEFAULT = reader.source
-        CHROMATISM = 'mono'
-        
-        FILTER_DEFAULT = None
-        SAMPLING_WL_DEFAULT = None
-
-        gen = generator(optics_name = OPTICS_NAME_DEFAULT,
-                                    optics_version = OPTICS_VERSION_DEFAULT,
-                                    optics_primary_radius = OPTICS_PRIMARY_RADIUS,
-                                    optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
-
-                                    size_psf = SIZE_PSF,
-                                    N_psfs = N_PSFS,
-                                    wfe_budget = WFE_BUDGET,
-                                    
-                                    source = SOURCE_DEFAULT, 
-                                    chromatism = CHROMATISM,
-
-                                    filter = FILTER_DEFAULT, 
-                                    sampling_wl = SAMPLING_WL_DEFAULT 
-                                    )
-        
+        gen = _Generator(
+            optics_name=reader.optics_name,
+            optics_version=reader.optics_version,
+            optics_primary_radius=0.5,   # metres
+            optics_secondary_radius=0.1,  # metres
+            size_psf=reader.size_psf,
+            N_psfs=reader.n_psfs,
+            wfe_budget=[0.0] * reader.n_orders,
+            source=reader.source,
+            chromatism="mono",
+            filter=None,
+            sampling_wl=None,
+        )
         gen.optical_system_initiator()
         self.generator = gen
 
-    def normalize_coefs(self,coefficients):
-        return coefficients/max(self.reader.wfe_budget)*1e9
-    
-    def denormalize_coefs(self,coefficients):
-        return coefficients*max(self.reader.wfe_budget)*1e-9
-    
-    def normalize_psf(self,psf,which='X'):
-        try : 
-            dict = self.reader.dict_min_max_mean_std[which]
-            mini,maxi,mean,std = dict['min'],dict['max'],dict['mean'],dict['std']
-        except :
-            raise ValueError('which must be one of the following : X , X_noisy , Y , Y_abs')
-        return psf*(maxi-mini)+mini
-    
-    def denormalize_psf(self,psf,which='X'):
-        try : 
-            dict = self.reader.dict_min_max_mean_std[which]
-            mini,maxi,mean,std = dict['min'],dict['max'],dict['mean'],dict['std']
-        except :
-            raise ValueError('which must be one of the following : X , X_noisy , Y , Y_abs')
-        return psf*(maxi-mini)+mini
-    
-    # Make a function that takes either normalize_coefs, denormalize_coefs or normalize_psf, 
-    # denormalize_psf and makes this function work for arrays of an additionnal dimension.
-    # For example, denormalize_psfs loops on the first dimension of the array and uses denormalize_psf on each array : 
-    # STILL NEED TO BE IMPLEMENTED 
+    # ------------------------------------------------------------------
+    # Coefficient normalization helpers
+    # ------------------------------------------------------------------
 
-    def reconstruct_psf(self, coefficients,oversampled=False,maximum_index=None):
+    def normalize_coefs(self, coefficients: np.ndarray) -> np.ndarray:
+        """Normalize Zernike coefficients to the ``[-1, 1]`` range.
+
+        Divides by the maximum WFE budget (in nm) so that the coefficients
+        match the scale expected by the network.
+
+        Parameters
+        ----------
+        coefficients:
+            Raw Zernike coefficients in metres.
+
+        Returns
+        -------
+        numpy.ndarray
+            Normalized coefficients (dimensionless, scaled by WFE budget).
         """
-        Single version of the reconstruction, produces a normalized psf using normalized coefficients.
+        return coefficients / max(self.reader.wfe_budget) * 1e9
+
+    def denormalize_coefs(self, coefficients: np.ndarray) -> np.ndarray:
+        """Convert normalized Zernike coefficients back to metres.
+
+        Inverse of :meth:`normalize_coefs`.
+
+        Parameters
+        ----------
+        coefficients:
+            Normalized Zernike coefficients (network output scale).
+
+        Returns
+        -------
+        numpy.ndarray
+            Coefficients in metres.
         """
-        denormalized_coefficients = self.denormalize_coefs(coefficients)
-        if maximum_index != None:
-            denormalized_coefficients = denormalized_coefficients[:maximum_index]
-        # Insert a 0 at the beginning of the coefficients as the normalized coefficients don't contain any piston coefficient (equal to 0).
-        denormalized_coefficients = np.insert(denormalized_coefficients,0,0)
-        # Set a maximum index for reconstruction
-        maximum_index = maximum_index if maximum_index is not None else self.reader.max_J
-        _ , oversampled_psf , sampled_psf = self.generator.simulate_single_psf(wfe_budget=denormalized_coefficients,
-                                                                               source = self.reader.source,
-                                                                            #    sampling_wl=self.reader.sampling_wl
-                                                                               )
+        return coefficients * max(self.reader.wfe_budget) * 1e-9
+
+    # ------------------------------------------------------------------
+    # PSF normalization helpers
+    # ------------------------------------------------------------------
+
+    def _get_stats(self, which: str) -> tuple[float, float, float, float]:
+        """Retrieve stored normalization statistics for a data split.
+
+        Parameters
+        ----------
+        which:
+            One of ``'X'``, ``'X_noisy'``, ``'Y'``, ``'Y_abs'``.
+
+        Returns
+        -------
+        tuple[float, float, float, float]
+            ``(min, max, mean, std)`` as stored during preprocessing.
+
+        Raises
+        ------
+        KeyError
+            If *which* is not a valid key.
+        """
+        valid = {"X", "X_noisy", "Y", "Y_abs"}
+        if which not in valid:
+            raise KeyError(
+                f"'{which}' is not a valid data key. Choose from: {sorted(valid)}."
+            )
+        stats = self.reader.dict_min_max_mean_std[which]
+        return stats["min"], stats["max"], stats["mean"], stats["std"]
+
+    def normalize_psf(self, psf: np.ndarray, which: str = "X") -> np.ndarray:
+        """Apply min-max normalization to a PSF using stored statistics.
+
+        Parameters
+        ----------
+        psf:
+            Raw PSF array.
+        which:
+            Data split key (``'X'`` or ``'X_noisy'``). Defaults to ``'X'``.
+
+        Returns
+        -------
+        numpy.ndarray
+            Normalized PSF in ``[0, 1]``.
+        """
+        mini, maxi, _, _ = self._get_stats(which)
+        return (psf - mini) / (maxi - mini)
+
+    def denormalize_psf(self, psf: np.ndarray, which: str = "X") -> np.ndarray:
+        """Reverse min-max normalization of a PSF using stored statistics.
+
+        Parameters
+        ----------
+        psf:
+            Normalized PSF array in ``[0, 1]``.
+        which:
+            Data split key (``'X'`` or ``'X_noisy'``). Defaults to ``'X'``.
+
+        Returns
+        -------
+        numpy.ndarray
+            PSF in its original intensity scale.
+        """
+        mini, maxi, _, _ = self._get_stats(which)
+        return psf * (maxi - mini) + mini
+
+    # ------------------------------------------------------------------
+    # PSF reconstruction
+    # ------------------------------------------------------------------
+
+    def reconstruct_psf(
+        self,
+        coefficients: np.ndarray,
+        oversampled: bool = False,
+        maximum_index: Optional[int] = None,
+    ) -> np.ndarray:
+        """Reconstruct a single PSF from normalized Zernike coefficients.
+
+        Parameters
+        ----------
+        coefficients:
+            Normalized Zernike coefficients (network output), shape
+            ``(n_orders,)``. Piston is **not** included.
+        oversampled:
+            If ``True``, return the oversampled PSF; otherwise return the
+            detector-sampled PSF. Defaults to ``False``.
+        maximum_index:
+            Maximum number of Zernike orders to use for reconstruction.
+            ``None`` uses all orders in *coefficients*.
+
+        Returns
+        -------
+        numpy.ndarray
+            Reconstructed PSF image of shape ``(H, W)``.
+        """
+        denorm = self.denormalize_coefs(coefficients)
+        if maximum_index is not None:
+            denorm = denorm[:maximum_index]
+        # Prepend piston (j=1) as zero — it has no observable effect on the PSF.
+        denorm = np.insert(denorm, 0, 0.0)
+        _, oversampled_psf, sampled_psf = self.generator.simulate_single_psf(
+            wfe_budget=denorm,
+            source=self.reader.source,
+        )
         return oversampled_psf if oversampled else sampled_psf
-    
-    # def reconstruct_psfs(self,coefficients,oversampled=False,maximum_index=None):
-    #     """
-    #     Coefficients can be of shape (num_samples,N_orders)
-    #     """
-    #     psfs = np.zeros((coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
-    #     for i in range(coefficients.shape[0]):
-    #         psfs[i] = self.reconstruct_psf(coefficients[i],oversampled=oversampled,maximum_index=maximum_index)
-    #     return psfs
 
-    def reconstruct_psfs_paral(self,coefficients,oversampled=False,maximum_index=None):
+    def reconstruct_psfs(
+        self,
+        coefficients: np.ndarray,
+        oversampled: bool = False,
+        maximum_index: Optional[int] = None,
+    ) -> np.ndarray:
+        """Reconstruct a batch of PSFs from normalized Zernike coefficients.
+
+        Parameters
+        ----------
+        coefficients:
+            Array of shape ``(n_samples, n_orders)``.
+        oversampled:
+            If ``True``, return oversampled PSFs. Defaults to ``False``.
+        maximum_index:
+            Maximum number of Zernike orders to use. ``None`` uses all.
+
+        Returns
+        -------
+        numpy.ndarray
+            Array of shape ``(n_samples, H, W)``.
         """
-        Coefficients can be of shape (num_samples,N_orders)
-        """
-        psfs = np.zeros((coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
+        psfs = np.zeros((coefficients.shape[0], self.reader.size_psf, self.reader.size_psf))
         for i in range(coefficients.shape[0]):
-            psfs[i] = self.reconstruct_psf(coefficients[i],oversampled=oversampled,maximum_index=maximum_index)
+            psfs[i] = self.reconstruct_psf(
+                coefficients[i],
+                oversampled=oversampled,
+                maximum_index=maximum_index,
+            )
         return psfs
-    
-    # DOESNT WORK BECAUSE CANT PICKLE LOCAL OBJECT
-    # def reconstruct_psfs_all_indexes(self,psfs,coefficients,oversampled=False):
-
-    #     def compute_errors(index):
-    #         psfs_sims = [self.reconstruct_psf(coefficients=coefficients[index],
-    #                                     oversampled=False,maximum_index=i) for i in range(coefficients.shape[1])]
-    #         errors = [np.std((psf-self.denormalize_psf(psfs[index],'X'))) for psf in psfs_sims]
-    #         return errors
-
-    #     # Use multiprocessing.Pool to parallelize the processing
-    #     pool = multiprocessing.Pool(processes=multiprocessing.cpu_count())  # Use all available CPU cores
-    #     results = pool.map(compute_errors, range(coefficients.shape[1]))
-    #     pool.close()
-
-    #     # Results should be of shape : np.zeros((coefficients.shape[1],coefficients.shape[0],self.reader.size_psf,self.reader.size_psf))
-    #     return results
-    
 
 
-###################################################### PSFS RECONSTRUCTION EVALUATION ######################################################
-# 1st method : pixel-wise difference
-def pixel_wise_difference(psf1, psf2):
-    # Assuming psf1 and psf2 are numpy arrays of the same shape
-    difference = np.abs(psf1 - psf2)
-    norm = np.linalg.norm(difference)
-    return norm
+# ---------------------------------------------------------------------------
+# Standalone PSF comparison metrics
+# ---------------------------------------------------------------------------
 
-# 2nd method : feature-based comparison
-def extract_histogram(image):
-    hist, _ = np.histogram(image.ravel(), bins=256, range=(0, 256))
+def pixel_wise_difference(psf1: np.ndarray, psf2: np.ndarray) -> float:
+    """Compute the L2 norm of the pixel-wise absolute difference.
+
+    Parameters
+    ----------
+    psf1, psf2:
+        PSF arrays of the same shape.
+
+    Returns
+    -------
+    float
+        ``‖psf1 - psf2‖₂``.
+    """
+    return float(np.linalg.norm(np.abs(psf1 - psf2)))
+
+
+def extract_histogram(image: np.ndarray, bins: int = 256) -> np.ndarray:
+    """Compute a 1-D intensity histogram of an image.
+
+    Parameters
+    ----------
+    image:
+        2-D image array.
+    bins:
+        Number of histogram bins. Defaults to ``256``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Histogram counts, shape ``(bins,)``.
+    """
+    hist, _ = np.histogram(image.ravel(), bins=bins, range=(0, 256))
     return hist
 
-def feature_based_comparison(psf1, psf2):
-    hist1 = extract_histogram(psf1)
-    hist2 = extract_histogram(psf2)
-    distance = np.linalg.norm(hist1 - hist2)
-    return distance
 
-# 3rd method : superposition principle
-def superposition_principle(psf1, psf2):
-    # Implement superposition principle here
-    # Combine psf1 and psf2 to create a new PSF
-    # Compare the new PSF with the original PSFs
-    pass
+def feature_based_comparison(psf1: np.ndarray, psf2: np.ndarray) -> float:
+    """Compare two PSFs via the L2 distance between their histograms.
+
+    Parameters
+    ----------
+    psf1, psf2:
+        PSF arrays of the same shape.
+
+    Returns
+    -------
+    float
+        L2 distance between the intensity histograms of *psf1* and *psf2*.
+    """
+    return float(np.linalg.norm(extract_histogram(psf1) - extract_histogram(psf2)))
 
 
 # def plot_psf_reconstruction_errors(error_data):
