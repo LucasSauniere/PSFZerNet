@@ -1,29 +1,42 @@
-image: python:3.9-buster
+image: python:3.11-slim
 
+# Install the package with dev extras on every job
 before_script:
-  - apt-get update -y
-  - pip install -r requirements.txt
+  - pip install --quiet -e ".[dev]"
 
-test:
+stages:
+  - test
+  - build
+  - deploy
+
+# ── Run unit tests on every push ─────────────────────────────────────────────
+pytest:
   stage: test
   script:
-  - make test
-  - mkdir test
-  - mv public test/$CI_COMMIT_BRANCH
+    - pytest --tb=short -q
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+
+# ── Build docs on every push ─────────────────────────────────────────────────
+docs:
+  stage: build
+  script:
+    - mkdocs build --strict
   artifacts:
     paths:
-    - test
+      - public/
     expire_in: 1 day
   rules:
-    - if: $CI_COMMIT_BRANCH != "main"
+    - if: $CI_PIPELINE_SOURCE == "push"
 
+# ── Deploy to GitLab Pages only on main ──────────────────────────────────────
 pages:
   stage: deploy
   script:
-  - make build
+    - mkdocs build --strict
   artifacts:
     paths:
-    - public
+      - public/
   rules:
     - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"
       when: on_success
