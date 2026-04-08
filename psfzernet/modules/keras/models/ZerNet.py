@@ -40,11 +40,11 @@ def get_model(img_size, N_orders,n_filters_conv=10,n_filters_dense=10,final_acti
     mid_2 = concatenate([layer_4, layer_5, layer_6], axis=3)
 
     flat_1 = Flatten()(mid_2)
-    
-    # First dense layer of size : 
+
+    # Three dense layers as described in SPIE 2024 paper (Section 2.3.2).
     dense = Dense(10*n_filters_dense, activation='relu')(flat_1)
     dense = Dense(5*n_filters_dense, activation='relu')(dense)
-    # dense = Dense(n_filters_dense, activation='relu')(dense)
+    dense = Dense(n_filters_dense, activation='relu')(dense)
     output = Dense(N_orders, activation=final_activation)(dense)
 
     # dense_1 = Dense(2400, activation='relu')(flat_1)

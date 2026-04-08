@@ -81,8 +81,8 @@ for SNR in SNRList:
     mlflow.log_param("final_activation", 'tanh')
     mlflow.log_param("updown_sample", 2)
     mlflow.log_param("train_ratio", 0.7)
-    mlflow.log_param("test_ratio", 0.2)
-    mlflow.log_param("validation_ratio", 0.1)
+    mlflow.log_param("test_ratio", 0.1)
+    mlflow.log_param("validation_ratio", 0.2)
     mlflow.log_param("random_state", 1)
     mlflow.log_param("optimizer", 'adam')
     mlflow.log_param("loss", 'mse')
@@ -90,7 +90,7 @@ for SNR in SNRList:
     mlflow.keras.autolog()
 
     X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
-    x_train, x_test, x_val, y_train, y_test, y_val, y_train_abs, y_test_abs, y_val_abs = train_test_validation_split(X_noisy_N, Y_N, Y_abs_N,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1)
+    x_train, x_test, x_val, y_train, y_test, y_val, y_train_abs, y_test_abs, y_val_abs = train_test_validation_split(X_noisy_N, Y_N, Y_abs_N,train_ratio=0.7, test_ratio=0.1, validation_ratio=0.2,random_state=1)
     model = ZerNet_model(
         img_size= database.size_psf,
         N_orders= database.n_orders - database.min_J,

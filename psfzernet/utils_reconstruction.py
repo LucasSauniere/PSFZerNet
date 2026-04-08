@@ -235,7 +235,15 @@ class PSF_Reconstruction:
 # ---------------------------------------------------------------------------
 
 def pixel_wise_difference(psf1: np.ndarray, psf2: np.ndarray) -> float:
-    """Compute the L2 norm of the pixel-wise absolute difference.
+    """Compute the Frobenius norm of the pixel-wise absolute difference.
+
+    This is the reconstruction error metric from the SPIE 2024 paper
+    (equation 9)::
+
+        ε = ‖PSF_true − PSF(α)‖_F
+
+    ``np.linalg.norm`` on a 2-D array defaults to the Frobenius norm,
+    which yields a single scalar capturing the total reconstruction error.
 
     Parameters
     ----------
@@ -245,7 +253,7 @@ def pixel_wise_difference(psf1: np.ndarray, psf2: np.ndarray) -> float:
     Returns
     -------
     float
-        ``‖psf1 - psf2‖₂``.
+        ``‖psf1 - psf2‖_F`` (Frobenius norm).
     """
     return float(np.linalg.norm(np.abs(psf1 - psf2)))
 

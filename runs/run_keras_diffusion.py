@@ -12,7 +12,7 @@ database = PSF_Reader(filename_psfs=filename, oversampled = False,
                       )
 X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
 x_train, x_test, x_val,x_train_noisy, x_test_noisy, x_val_noisy = train_test_validation_split(X_N,X_noisy_N,\
-                                                train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1)
+                                                train_ratio=0.7, test_ratio=0.1, validation_ratio=0.2,random_state=1)
 
 # Dataset parameters
 batch_size = 16

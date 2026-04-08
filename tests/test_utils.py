@@ -305,14 +305,14 @@ class TestTrainTestValidationSplit:
         assert len(splits[0]) + len(splits[1]) == 100
 
     def test_approximate_split_sizes(self):
-        """Train/test/val sizes should approximate the requested ratios."""
+        """Train/test/val sizes should approximate the ratios from the paper (70/10/20)."""
         from psfzernet.utils import train_test_validation_split
 
         arr = np.arange(1000)
         train, test, val = train_test_validation_split(arr, random_state=42)
         assert 650 <= len(train) <= 750  # ~70 %
-        assert 150 <= len(test) <= 250   # ~20 %
-        assert 50 <= len(val) <= 150     # ~10 %
+        assert 50 <= len(test) <= 150    # ~10 %
+        assert 150 <= len(val) <= 250    # ~20 %
 
     def test_multiple_arrays_split_consistently(self):
         """Two arrays split together must have matching indices."""
@@ -455,3 +455,28 @@ class TestOpticAberrationNames:
         from psfzernet.utils import Symmetrical_orders_indexes
 
         assert all(isinstance(i, int) and i >= 0 for i in Symmetrical_orders_indexes)
+
+    def test_default_wfe_budget_length_and_piston(self):
+        """DEFAULT_WFE_BUDGET must have 21 entries and Piston budget == 0."""
+        from psfzernet.utils import DEFAULT_WFE_BUDGET
+
+        assert len(DEFAULT_WFE_BUDGET) == 21
+        assert DEFAULT_WFE_BUDGET[0] == 0  # Piston
+
+    def test_default_wfe_budget_values(self):
+        """Budget values from paper Section 2.1.2: [0,100,100,50,50,50,36,36,36,36,18,18,18,18,18,9,9,9,9,9,9]."""
+        from psfzernet.utils import DEFAULT_WFE_BUDGET
+
+        expected = [
+            0,
+            100, 100,
+            50, 50, 50,
+            36, 36, 36, 36,
+            18, 18, 18, 18, 18,
+            9, 9, 9, 9, 9, 9,
+        ]
+        assert DEFAULT_WFE_BUDGET == expected
+
+    def test_default_wfe_budget_exported(self):
+        """DEFAULT_WFE_BUDGET must be accessible from the top-level package."""
+        from psfzernet import DEFAULT_WFE_BUDGET  # noqa: F401

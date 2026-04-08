@@ -236,6 +236,20 @@ _SYMMETRICAL_NOLL_INDICES = [
 ]
 Symmetrical_orders_indexes: list[int] = [i - 1 for i in _SYMMETRICAL_NOLL_INDICES]
 
+# WFE budget from the SPIE 2024 paper (Section 2.1.2), in nanometres.
+# Index j corresponds to Noll index j (j=1 Piston, always 0).
+# Amplitudes decrease with radial order; modes within the same radial order
+# share the same budget (Bs = [0, 100, 50, 36, 18, 9] nm per radial order).
+DEFAULT_WFE_BUDGET: list[float] = [
+    0,                   # j=1  Piston
+    100, 100,            # j=2,3  Tip, Tilt  (n=1)
+    50, 50, 50,          # j=4-6  Defocus, Astigmatisms  (n=2)
+    36, 36, 36, 36,      # j=7-10 Coma, Trefoil  (n=3)
+    18, 18, 18, 18, 18,  # j=11-15 Spherical, 2nd Astig, Quadrafoil  (n=4)
+    9, 9, 9, 9, 9, 9,    # j=16-21 2nd Coma, 2nd Trefoil, Pentafoil  (n=5)
+]  # 21 entries, values in nanometres
+
+
 def sym_to_abs(weights: np.ndarray, minJ: int = 1) -> np.ndarray:
     """Force ambiguous Zernike coefficients to be non-negative.
 
@@ -627,11 +641,16 @@ class PSF_ZerNet:
 def train_test_validation_split(
     *arrays: np.ndarray,
     train_ratio: float = 0.7,
-    test_ratio: float = 0.2,
-    validation_ratio: float = 0.1,
+    test_ratio: float = 0.1,
+    validation_ratio: float = 0.2,
     random_state: Optional[int] = None,
 ) -> list[np.ndarray]:
-    """Split arrays into train, test, and optional validation sets.
+    """Split arrays into train, validation, and optional test sets.
+
+    Defaults match the split used in the SPIE 2024 paper (Section 2.3.1):
+    training 70 %, validation 20 %, test 10 %.  The return order is
+    ``[train, test, val, ...]`` per input array so that the ``val`` slice
+    can be passed directly to Keras ``validation_data``.
 
     Parameters
     ----------
@@ -641,10 +660,12 @@ def train_test_validation_split(
         Fraction of samples assigned to the training set. Defaults to
         ``0.7``.
     test_ratio:
-        Fraction of samples assigned to the test set. Defaults to ``0.2``.
+        Fraction of samples assigned to the held-out test set. Defaults to
+        ``0.1`` (paper: 10 %).
     validation_ratio:
-        Fraction of samples assigned to the validation set. Set to ``0``
-        to skip the validation split. Defaults to ``0.1``.
+        Fraction of samples assigned to the validation set used during
+        training. Set to ``0`` to skip the split. Defaults to
+        ``0.2`` (paper: 20 %).
     random_state:
         Seed for the random number generator (for reproducibility).
 

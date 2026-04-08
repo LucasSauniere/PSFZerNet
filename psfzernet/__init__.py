@@ -11,6 +11,7 @@ The core classes and helpers are imported here for convenient access::
 from psfzernet.utils import (
     PSF_Reader,
     PSF_ZerNet,
+    DEFAULT_WFE_BUDGET,
     get_noisy_psfs,
     get_path_data,
     get_path_model,
@@ -28,6 +29,7 @@ from psfzernet.utils import (
 __all__ = [
     "PSF_Reader",
     "PSF_ZerNet",
+    "DEFAULT_WFE_BUDGET",
     "get_noisy_psfs",
     "get_path_data",
     "get_path_model",

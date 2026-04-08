@@ -30,7 +30,7 @@ def parse_args():
 def load_data(filename, SNR):
     database = PSF_Reader(filename_psfs=filename, oversampled=False, scale=1)
     X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
-    x_train, x_test, x_val = train_test_validation_split(X_N, train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1, random_state=1)
+    x_train, x_test, x_val = train_test_validation_split(X_N, train_ratio=0.7, test_ratio=0.1, validation_ratio=0.2, random_state=1)
     return x_train, x_val
 
 def preprocess_data(x_train, x_val, batch_size):

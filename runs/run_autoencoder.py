@@ -7,7 +7,7 @@ database = PSF_Reader(filename_psfs=filename, oversampled = False, scale = 1)
 SNR = 50
 X_N, X_noisy_N, Y_N, Y_abs_N = database.preprocess(noise=SNR)
 
-x_train, x_test, x_val, x_train_noisy, x_test_noisy, x_val_noisy, y_train, y_test, y_val = train_test_validation_split(X_N, X_noisy_N , Y_abs_N,train_ratio=0.7, test_ratio=0.2, validation_ratio=0.1,random_state=1)
+x_train, x_test, x_val, x_train_noisy, x_test_noisy, x_val_noisy, y_train, y_test, y_val = train_test_validation_split(X_N, X_noisy_N , Y_abs_N,train_ratio=0.7, test_ratio=0.1, validation_ratio=0.2,random_state=1)
 
 from psfzernet.modules.keras.models.AE_Denoiser import get_model as AE_Model
 
