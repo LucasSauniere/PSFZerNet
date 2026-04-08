@@ -1,91 +1,77 @@
-# PSFZerNet : Python Module for aberrated Point Spread Function (PSF) Recognition
+# PSFZerNet
 
-## Overview
+**Python module for aberrated Point Spread Function (PSF) recognition using Zernike polynomials.**
 
-**psfzernet** is a Python module designed to facilitate Point Spread Function (PSF) analysis. With this module employing machine learning, the idea is to obtain an idea on the WFE using Zernike Polynomials. Whether you're working with optical systems, astronomical data, or any field requiring precise image analysis, psfzernet provides an intuitive and versatile toolkit. It allows you to create, modify, analyze, and visualize machine learning models for applications on PSFs.
-
-![image info](images/Classifier_Images.png)
+PSFZerNet uses machine learning to estimate the Wavefront Error (WFE) of an optical system directly from an image of its PSF, decomposed into Zernike polynomial coefficients.
 
 ## Features
 
-- **PSF Extraction**: Obtain Zernike coefficients from an image of a PSF.
+- Estimate Zernike coefficients from a PSF image
+- Modular model architectures (PyTorch / PyTorch Lightning)
+- Utilities for PSF dataset loading, normalization, and visualization
+- Diffusion-based and variational autoencoder PSF models
 
-## Getting Started
+## Installation
 
-In waiting we setup the package build of PSFZernet. You can simply clone the repository:
+### Reproducible environment (recommended)
+
+The project uses [Nix](https://nixos.org/) for a fully reproducible environment:
+
 ```bash
 git clone git@gitlab.in2p3.fr:dispers/psfzernet.git
 cd psfzernet
+nix-shell
 ```
 
-Prepare the environment see the [environnement README](./env/README.md).
+The `nix-shell` will automatically create a Python virtual environment and install the package in editable mode.
 
-And run the notebook in place.
+### Manual install (pip)
 
-## PSFZerNet Data
+```bash
+git clone git@gitlab.in2p3.fr:dispers/psfzernet.git
+cd psfzernet
+pip install -e .
+```
 
-The code is using the enviromnet variable `PSFZERNET_DATA_PATH` to load or save the dataset, the models ...
-You can set it up in your `.bashrc` or `.bash_profile` file or export it in the terminal before running the code:
+To also install development tools (pytest, mkdocs):
+
+```bash
+pip install -e ".[dev]"
+```
+
+## Data path
+
+PSFZerNet uses the environment variable `PSFZERNET_DATA_PATH` to locate datasets and saved models.
 
 ```bash
 export PSFZERNET_DATA_PATH=/path/to/your/data
 ```
 
-Or set it in python:
+On DISPERS computers (CPPM GPU platform), data is stored in `/mnt/cppm_fs_dispers/data/`.
+
+## Quickstart
 
 ```python
 import os
 os.environ['PSFZERNET_DATA_PATH'] = '/path/to/your/data'
+
+from psfzernet.utils import list_datasets
+datasets = list_datasets()
 ```
 
-On DISPERS computers, including the CPPM GPU platform, the data is stored in `/mnt/cppm_fs_dispers/data/`.
+## Running tests
 
-## Collaborate with your team
+```bash
+pytest
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+## Building the documentation
 
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```bash
+make docs
+```
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+See [LICENSE.md](LICENSE.md).
 

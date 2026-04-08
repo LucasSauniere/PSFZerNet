@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "psfzernet"
+version = "0.1.0"
+description = "Python module for aberrated Point Spread Function (PSF) recognition using Zernike polynomials"
+readme = "README.md"
+license = { file = "LICENSE.md" }
+requires-python = ">=3.10"
+authors = [
+    { name = "DISPERS Team" },
+]
+keywords = ["PSF", "Zernike", "optics", "machine learning", "astronomy"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "License :: OSI Approved :: MIT License",
+]
+dependencies = [
+    "einops",
+    "photutils",
+    "pytorch-lightning",
+    "pytorch-msssim",
+    "timm",
+    "torch",
+    "torchsummary",
+    "torchvision",
+    "numpy",
+    "pandas",
+    "h5py",
+    "scikit-learn",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+    "pytest-cov",
+    "mkdocs",
+    "mkdocs-jupyter",
+    "mkdocstrings[python]",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["psfzernet*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+
+[tool.setuptools]
+zip-safe = false
