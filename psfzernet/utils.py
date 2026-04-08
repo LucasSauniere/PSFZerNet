@@ -673,7 +673,7 @@ def train_test_validation_split(
         return results
     else:
         for i in range(len(train)):
-            results+=[train[i], test[i]]
+            results += [train[i], test_validation[i]]
         return results
     
 
