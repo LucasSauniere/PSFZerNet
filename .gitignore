@@ -1,22 +1,60 @@
-# Python
-notebooks/.ipynb_checkpoints/
+# ── Python ──────────────────────────────────────────────────────────────────
 __pycache__/
-__pycache__/*
-psfzernet/__pycache__/
-checkpoints/
-.venv/
-env/
 *.pyc
 *.pyo
 *.pyd
 *.pyz
 *.pyw
-*.pyc
 
-# Data 
+# ── Virtual environments ─────────────────────────────────────────────────────
+.venv/
+venv/
+.env/
+/env/
+
+# ── Package build artefacts ──────────────────────────────────────────────────
+build/
+dist/
+*.egg-info/
+
+# ── Testing / coverage ───────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Jupyter ──────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+.cache/
+
+# ── mkdocs / documentation build ─────────────────────────────────────────────
+public/
+docs/_build/
+# Files that are auto-generated in docs/ from the source tree (kept in sync via Makefile)
+docs/images/
+docs/*.ipynb
+
+# ── Data files (too large for git; fetched separately) ───────────────────────
 data/
+plots/
+psfzernet/CVAE/mnist_data/
 
-# Compiled source
+# ── Model weights / checkpoints ──────────────────────────────────────────────
+*.pth
+*.h5
+*.keras
+checkpoints/
+
+# ── Training artefacts ───────────────────────────────────────────────────────
+lightning_logs/
+runs/
+scripts/
+*tfevents*
+
+# ── Experimental notebook subdirectories ─────────────────────────────────────
+notebooks/diffusion/
+notebooks/noisy_psf/
+
+# ── Compiled / binary ────────────────────────────────────────────────────────
 *.com
 *.class
 *.dll
@@ -24,11 +62,12 @@ data/
 *.o
 *.so
 
-# Temporary files
+# ── Temporary / editor ───────────────────────────────────────────────────────
 *.swp
 *~
+*.log
 
-# OS generated files
+# ── OS generated ─────────────────────────────────────────────────────────────
 .DS_Store
 .DS_Store?
 ._*
@@ -37,36 +76,13 @@ data/
 ehthumbs.db
 Thumbs.db
 
-# Virtual environments
-venv/
-.env/
-
-# Nix
+# ── Nix / Guix ───────────────────────────────────────────────────────────────
 result/
 *.drv
-*.log
-
-# Guix
 /gnu/store/
 
-# Build and documentation
-build/
-docs/_build/
-dist/
-psfcraft.egg-info/
-shell.nix
+# ── Project-local files not for publication ──────────────────────────────────
+prompt.md
+AGENT.md
 commit_comments.txt
-psfzernet.egg-info
-
-# mkdocs build files
-docs/images/
-docs/index.md
-docs/env/README.md
-docs/LICENSE.md
-docs/*.ipynb
-public/
-
-# jupyter cache file
-.ipynb_checkpoints
-notebooks/*.png
 
