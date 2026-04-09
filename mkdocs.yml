@@ -20,7 +20,7 @@ nav:
   - Publications: publications.md
   - People: people.md
   - Funding: sponsors.md
-  - License: LICENSE.md
+  - License: LICENSE
 
 # Plugins
 plugins:

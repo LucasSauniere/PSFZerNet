@@ -7,7 +7,7 @@ name = "psfzernet"
 version = "0.1.0"
 description = "Python module for aberrated Point Spread Function (PSF) recognition using Zernike polynomials"
 readme = "README.md"
-license = { file = "LICENSE.md" }
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 authors = [
     { name = "DISPERS Team" },
