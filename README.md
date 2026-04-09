@@ -13,13 +13,41 @@ PSFZerNet uses machine learning to estimate the Wavefront Error (WFE) of an opti
 
 ## Installation
 
-### Reproducible environment (recommended)
+### From PyPI (coming soon)
 
-The project uses [Nix](https://nixos.org/) for a fully reproducible environment:
+```bash
+pip install psfzernet
+```
+
+### Reproducible environment (recommended for development)
+
+The project uses [pixi](https://pixi.sh) for a fully reproducible cross-platform environment
+(conda system deps + PyPI project deps, all declared in `pyproject.toml`):
 
 ```bash
 git clone git@gitlab.in2p3.fr:dispers/psfzernet.git
 cd psfzernet
+pixi install          # default environment
+pixi install -e dev   # includes pytest, mkdocs, etc.
+```
+
+Activate a shell inside the environment:
+
+```bash
+pixi shell            # default
+pixi shell -e dev     # dev environment
+```
+
+Or run a single command without activating:
+
+```bash
+pixi run test         # equivalent to: pytest
+pixi run docs         # equivalent to: mkdocs build
+```
+
+### Nix (alternative reproducible environment)
+
+```bash
 nix-shell
 ```
 
