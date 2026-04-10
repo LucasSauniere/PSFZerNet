@@ -101,67 +101,9 @@ Optical_aberration_names = [ name.title() for name in [
     'piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma',
     'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism','oblique secondary astigmatism', 
     'vertical quadrafoil', 'oblique quadrafoil', 
-
     'horizontal secondary coma','vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 
     'horizontal pentafoil','vertical pentafoil',
-
-    # 'secondary spherical',
-    # 'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
-    # 'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
-    # 'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
-    # 'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
-    # 'quaternary spherical'
 ]]+30*[""]
-# Optical_aberration_names = [ name.title() for name in [
-#     "Piston",
-#     # "Horizontal Tilt (Tiltx)",
-#     # "Vertical Tilt (Tilty)",
-#     "Tip","Tilt",
-#     # "Power",
-#     "Defocus",
-#     "Oblique Astigmatism","Vertical Astigmatism",
-#     "Vertical Coma","Horizontal Coma",
-#     "Vertical Trefoil","Oblique Trefoil","Primary Spherical",
-#     "Vertical Secondary Astigmatism","Oblique Secondary Astigmatism",
-#     # "Vertical Quadrafoil","Oblique Quadrafoil",
-#     "Vertical Tetrafoil","Oblique Tetrafoil",
-    
-#     "Horizontal Secondary Trefoil","Vertical Secondary Trefoil",
-#     "Vertical Tertiary"
-
-
-#     "Horizontal Secondary Coma","Vertical Secondary Coma",
-#     "Secondary Spherical","Horizontal Tetrafoil","Vertical Tetrafoil",
-#     "Horizontal Tertiary Astigmatism","Vertical Tertiary Astigmatism",
-#     "Horizontal Tertiary Coma","Vertical Tertiary Coma",
-#     "Tertiary Spherical","Horizontal Pentafoil",
-#     "Vertical Pentafoil",
-#     "Horizontal Secondary Tetrafoil","Vertical Secondary Tetrafoil",
-#     "Horizontal Tertiary Trefoil","Vertical Tertiary Trefoil",
-#     "Horizontal Quaternary Astigmatism","Vertical Quaternary Astigmatism",
-#     "Horizontal Quaternary Coma","Vertical Quaternary Coma",
-#     "Quaternary Spherical"
-# ]]+30*[""]
-
-# Optical_aberration_names = ["Piston", "Tilt X", "Tilt Y", 
-#                             "Defocus", "Astigmatism X", "Astigmatism Y", "Coma X", "Coma Y", 
-#                             "Trefoil X", "Trefoil Y", "Spherical Aberration", "Secondary Astigmatism X", "Secondary Astigmatism Y", 
-#                             "Secondary Coma X", "Secondary Coma Y", "Secondary Trefoil X", "Secondary Trefoil Y", "Secondary Spherical Aberration", 
-#                             "Tetrafoil X", "Tetrafoil Y", "Tertiary Astigmatism X", "Tertiary Astigmatism Y", "Tertiary Coma X", "Tertiary Coma Y", 
-#                             "Tertiary Trefoil X", "Tertiary Trefoil Y", "Tertiary Spherical Aberration", "Pentafoil X", "Pentafoil Y", 
-#                             "Quaternary Astigmatism X", "Quaternary Astigmatism Y", "Quaternary Coma X", "Quaternary Coma Y", "Quaternary Trefoil X", "Quaternary Trefoil Y", "Quaternary Spherical Aberration", 
-#                             "Secondary Tetrafoil X", "Secondary Tetrafoil Y", "Secondary Tertiary Astigmatism X", "Secondary Tertiary Astigmatism Y", "Secondary Tertiary Coma X", "Secondary Tertiary Coma Y", 
-#                             "Secondary Tertiary Trefoil X", "Secondary Tertiary Trefoil Y", "Secondary Quaternary Astigmatism X", "Secondary Quaternary Astigmatism Y", 
-#                             "Secondary Quaternary Coma X", "Secondary Quaternary Coma Y", 
-#                             "Secondary Quaternary Trefoil X", "Secondary Quaternary Trefoil Y", "Secondary Quaternary Spherical Aberration"]+30*[""]
-# Optical_aberration_names = ["Piston", 
-#                             # "Tip (Tilt X)", "Tilt (Tilt Y)", 
-#                             "Tip", "Tilt", 
-#                             "Defocus", "Oblique Astigmatism", "Vertical Astigmatism", "Vertical Coma", "Horizontal Coma", 
-#                             "Vertical Trefoil", "Oblique Trefoil", "Primary Spherical", "Vertical Secondary Astigmatism", "Oblique Secondary Astigmatism", 
-#                             "Vertical Quadrafoil", "Oblique Quadrafoil", 
-                            
-#                             ]+30*[""]
 
 Aberrations_abbreviations = [('Vertical','V.'),('Horizontal','H.'),('Oblique','Ob.'),
                          ('Primary','1st'),('Secondary','2nd'),('Tertiary','3rd'),('Quaternary','4th'),
@@ -175,17 +117,6 @@ for old,new in Aberrations_abbreviations:
 Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
                         80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
 Symmetrical_orders_indexes = [i-1 for i in Symmetrical_orders_indexes] 
-
-# def sym_to_abs(weights,minJ=1):
-#     """
-#     Converts even radial orders coefficients to positive when negative.
-#     """
-#     weights_abs = np.copy(weights)
-#     for i in range(weights.shape[0]):
-#         for j in range(weights.shape[1]):  
-#             if j+minJ in Symmetrical_orders_indexes : 
-#                 weights_abs[i,j] = np.abs(weights[i,j])
-#     return weights_abs
 
 def sym_to_abs(weights, minJ=1):
     """

@@ -3,6 +3,7 @@ notebooks/.ipynb_checkpoints/
 __pycache__/
 __pycache__/*
 psfzernet/__pycache__/
+psfzernet.egg-info/
 checkpoints/
 .venv/
 env/
