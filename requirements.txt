@@ -7,3 +7,6 @@ timm
 torch
 torchsummary
 torchvision
+numpy
+pandas
+mkdocs
